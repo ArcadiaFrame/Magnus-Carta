@@ -1,19 +1,43 @@
 # Operations
 
-How to run and adjust encarta-stack. All commands run from `stack/` unless
-noted. Nothing here has been run yet (Phase 0); fix any step that turns out
-wrong when Phase 1 is executed.
+How to run and adjust encarta-stack (internal codename). Commands run from
+`stack/` on the service host unless noted. Steps marked *(untested)* have not
+been run on the service host yet; fix them when they are.
 
 ## First start
 
 ```sh
 cd stack
-cp .env.example .env           # set secrets, paths, image tags
-mkdir -p data/zim data/exports
-docker compose config -q       # validate
-docker compose up -d
-docker compose ps
+cp .env.example .env     # BIND_ADDR = service host LAN IP, OLLAMA_BASE_URL = DS9,
+                         # SEARXNG_SECRET / WEBUI_SECRET_KEY = openssl rand -hex 32
+../scripts/fetch-dev-set.sh              # Dev set ZIMs into ZIM_DIR (sha256-verified)
+docker compose config -q                 # validate
+docker compose up -d searxng kiwix       # then open-webui, then vane
+docker compose up -d open-webui vane
+docker compose ps                        # all "healthy"
+../scripts/healthcheck.sh                # end-to-end, incl. DS9 and Euro-Office
 ```
+
+Then:
+1. Open WebUI: create the admin account (first sign-up becomes admin).
+2. Vane: complete first-run setup; choose Ollama and `qwen3.5:9b`.
+3. Nginx Proxy Manager: add a proxy host per service (below).
+
+Note: the SearXNG container chowns `stack/searxng/` to its own uid (977). If
+that makes `git pull` complain, `sudo chown -R $USER stack/searxng` before
+pulling, or copy `settings.yml` to a directory under `DATA_DIR` and point the
+volume there.
+
+## Network access
+
+- Every published port binds to `BIND_ADDR` (the service host's LAN IP only).
+- **Nginx Proxy Manager** (on another host) gives each service an internal
+  hostname, proxying to `http://BIND_ADDR:<port>`: kiwix 8080, SearXNG 8081,
+  Open WebUI 3000 (enable *Websockets Support*), Vane 3001. Keep
+  `SEARXNG_BASE_URL` and `OPEN_WEBUI_PUBLIC_URL` in `.env` equal to those
+  hostnames.
+- **No public exposure.** Do not add these hosts to the Cloudflare Tunnel
+  until Cloudflare Access policies protect them (PLAN.md Phase 1 follow-up).
 
 ## Add a service
 
@@ -58,7 +82,7 @@ Back up `data/open-webui` before updating Open WebUI (database migrations).
 
 ## Add content
 
-1. Find the file at <https://download.kiwix.org/zim/> (see `docs/CONTENT.md`).
+1. Dev set: `scripts/fetch-dev-set.sh`. Other books: `scripts/fetch-dev-set.sh <book_name>` works for any book under `/zim/wikipedia/` (`--base` for other folders). Manually: find the file at <https://download.kiwix.org/zim/> (see `docs/CONTENT.md`).
 2. Download into `ZIM_DIR` with resume, then verify the checksum
    (Kiwix publishes `.sha256` / `.meta4` next to each file):
    ```sh
@@ -72,46 +96,58 @@ Back up `data/open-webui` before updating Open WebUI (database migrations).
 
 Phase 3 replaces these steps with scripts and edition manifests.
 
-## Manage Ollama models
+## Manage Ollama models (on DS9)
+
+Ollama is not part of this stack; it runs on DS9. Run these **on DS9**
+(prefix with `docker exec <ollama-container>` if Ollama runs in Docker there):
 
 ```sh
-docker compose exec ollama ollama list
-docker compose exec ollama ollama pull <model:tag>
-docker compose exec ollama ollama rm <model:tag>
-docker compose exec ollama ollama ps          # loaded models / memory
+ollama list
+ollama pull <model:tag>
+ollama rm <model:tag>
+ollama ps                  # loaded models / VRAM use (T1000 has 4 GB)
 ```
-Check each model's license before pulling; record chosen models in the
-decisions log.
+From the service host, the model list is at `curl $OLLAMA_BASE_URL/api/tags`.
+DS9's Ollama must listen on the LAN (`OLLAMA_HOST=0.0.0.0:11434`).
+Check each model's license before pulling (Apache/MIT preferred; custom
+licenses OK for personal use); record chosen models in the decisions log.
 
 ## Health checks
 
-| Service | Check (from the host) | Healthy when |
+- **Containers:** each service has a compose `healthcheck` (Open WebUI's is
+  built into its image). `docker compose ps` shows `healthy`.
+- **End to end:** `scripts/healthcheck.sh [--env FILE]` checks, from the
+  service host, every endpoint below and exits with the number of failures.
+
+| Check | Request | Healthy when |
 |---|---|---|
-| kiwix | `curl -fsS http://127.0.0.1:8080/catalog/v2/root.xml` | HTTP 200 |
-| kiwix search | `curl -fsS 'http://127.0.0.1:8080/search?books.name=<zim>&pattern=test&format=xml'` | XML with results |
-| searxng | `curl -fsS 'http://127.0.0.1:8081/search?q=test&format=json'` | JSON with `results` |
-| open-webui | `curl -fsS http://127.0.0.1:3000/health` | `{"status":true}` |
-| ollama | `docker compose exec ollama ollama list` | lists models |
-| vane | `curl -fsS -o /dev/null http://127.0.0.1:3001/` | HTTP 200 |
-| Euro-Office | `curl -fsS "$EUROOFFICE_URL/healthcheck"` | `true` *(verify for the fork)* |
+| kiwix | `GET http://BIND_ADDR:8080/catalog/v2/entries?count=1` | 200 |
+| kiwix search | `GET /search?books.name=<ZIM name>&pattern=the&format=xml&pageLength=1` | RSS with an `<item>` |
+| searxng | `GET http://BIND_ADDR:8081/search?q=test&format=json` | JSON with `results` |
+| open-webui | `GET http://BIND_ADDR:3000/health` | `{"status":true}` |
+| vane | `GET http://BIND_ADDR:3001/` | 200 |
+| ollama (DS9) | `GET $OLLAMA_BASE_URL/api/tags` | 200 and lists `OLLAMA_EXPECTED_MODEL` |
+| euro-office | `GET $EUROOFFICE_URL/healthcheck` | `true` (skipped if unset) |
 
-Phase 1 turns this into `scripts/healthcheck.sh` and compose `healthcheck:`
-blocks where the image has curl/wget.
+## Backups (to Empok Nor)
 
-## Backups
-
-| Path | Contents | Back up? |
+| Path (service host) | Contents | Back up? |
 |---|---|---|
-| `data/open-webui` | Users, chats, tools, presets | **Yes** (stop service or copy SQLite safely) |
-| `data/exports` | Saved documents | **Yes** |
-| `data/vane` | Vane config and history | Yes |
-| `stack/.env` | Secrets | Yes, to a secure location — never git |
-| `data/searxng` | Cache | No |
-| `data/ollama` | Models | No — re-pull |
-| `ZIM_DIR` | ZIM files | No — re-download (or keep one offline copy if bandwidth is scarce) |
+| `DATA_DIR/open-webui` | Users, chats, tools, presets | **Yes** (stop the service first, or copy the SQLite DB safely) |
+| `DATA_DIR/vane` | Vane config and history | Yes |
+| `stack/.env` | Secrets | Yes — to a restricted share only, never git |
+| `DATA_DIR/searxng` | Cache | No |
+| `ZIM_DIR` | ZIM files | No — re-download with the scripts |
+| Ollama models | On DS9 | No — re-pull |
+| Saved documents | In Nextcloud (Phase 2) | Covered by Nextcloud's own backups |
+
+*(untested)* Example, assuming Empok Nor is mounted at `/mnt/empoknor`:
 
 ```sh
 docker compose stop open-webui vane
-tar czf backup-$(date +%F).tgz data/open-webui data/exports data/vane
+tar czf /mnt/empoknor/encarta-stack/backup-$(date +%F).tgz \
+    data/open-webui data/vane .env
 docker compose start open-webui vane
 ```
+Decide the mount/transport (NFS, SMB, rsync over SSH) and schedule when
+setting this up on the service host.
