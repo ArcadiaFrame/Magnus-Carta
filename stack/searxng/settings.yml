@@ -1,4 +1,4 @@
-# SearXNG settings for encarta-stack.
+# SearXNG settings for the service host (internal codename: encarta-stack).
 # Based on the upstream template (utils/templates/etc/searxng/settings.yml).
 # Only overrides are listed; everything else comes from SearXNG defaults.
 
@@ -6,10 +6,11 @@ use_default_settings: true
 
 general:
   debug: false
-  instance_name: "Encarta Search"
+  # User-facing: never a Microsoft name. Rename when PRODUCT_NAME is chosen.
+  instance_name: "Search"
 
 search:
-  safe_search: 1          # moderate; Decide: 0 off / 1 moderate / 2 strict
+  safe_search: 0          # off for now; kid-safe settings come with per-user profiles
   autocomplete: ""        # no third-party autocomplete calls
   formats:
     - html

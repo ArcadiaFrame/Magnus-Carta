@@ -1,17 +1,22 @@
-# encarta-stack — core services (Phase 1 draft, NOT yet deployed)
+# encarta-stack (internal codename) — core services on the service host.
 #
 # Usage (from this directory):
-#   cp .env.example .env   # then fill in secrets and paths
+#   cp .env.example .env   # fill in LAN IP, Ollama URL, secrets
 #   docker compose config -q && docker compose up -d
+#   ../scripts/healthcheck.sh
 #
-# Image names, ports, paths and env vars were checked against upstream repos
-# on 2026-09-29 (see docs/ARCHITECTURE.md). Tags come from .env and are
-# candidates until verified working, then recorded in the pinned-versions table.
+# External, NOT defined here (connected by URL only):
+#   - Ollama on DS9            -> OLLAMA_BASE_URL
+#   - Euro-Office + Nextcloud  -> EUROOFFICE_URL (Phase 2)
 #
-# Euro-Office Document Server is NOT defined here: it is a separate project.
-# We only reach it by URL (EUROOFFICE_URL) — see docs/ARCHITECTURE.md.
+# Image facts checked against upstream on 2026-09-29; tags/digests are tracked
+# in docs/ARCHITECTURE.md "Pinned versions".
 
 name: encarta-stack
+
+x-lan-port: &lan
+  # All published ports bind to the service host's LAN IP only.
+  host_ip: ${BIND_ADDR:?set BIND_ADDR (service host LAN IP) in .env}
 
 services:
   # Offline encyclopedia: serves every *.zim in ${ZIM_DIR}, with full-text search.
@@ -21,7 +26,15 @@ services:
     volumes:
       - ${ZIM_DIR:-./data/zim}:/data:ro
     ports:
-      - "${BIND_ADDR:-127.0.0.1}:${KIWIX_PORT:-8080}:8080"
+      - <<: *lan
+        target: 8080
+        published: ${KIWIX_PORT:-8080}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/catalog/v2/root.xml"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     restart: unless-stopped
 
   # Private metasearch. JSON output enabled in searxng/settings.yml for tools.
@@ -29,41 +42,38 @@ services:
     image: docker.io/searxng/searxng:${SEARXNG_TAG:?set SEARXNG_TAG in .env}
     environment:
       SEARXNG_SECRET: ${SEARXNG_SECRET:?set SEARXNG_SECRET in .env}
-      SEARXNG_BASE_URL: ${SEARXNG_BASE_URL:-http://localhost:8081/}
+      SEARXNG_BASE_URL: ${SEARXNG_BASE_URL:?set SEARXNG_BASE_URL in .env}
+      # Image default is "::" which fails where IPv6 is disabled.
+      GRANIAN_HOST: 0.0.0.0
     volumes:
+      # The container chowns this directory to its own user (uid 977).
       - ./searxng:/etc/searxng
       - ${DATA_DIR:-./data}/searxng:/var/cache/searxng
     ports:
-      - "${BIND_ADDR:-127.0.0.1}:${SEARXNG_PORT:-8081}:8080"
+      - <<: *lan
+        target: 8080
+        published: ${SEARXNG_PORT:-8081}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     restart: unless-stopped
 
-  # Local LLM runtime. Not published to the host by default; reached as ollama:11434.
-  ollama:
-    image: docker.io/ollama/ollama:${OLLAMA_TAG:?set OLLAMA_TAG in .env}
-    volumes:
-      - ${DATA_DIR:-./data}/ollama:/root/.ollama
-    restart: unless-stopped
-    # NVIDIA GPU (requires nvidia-container-toolkit on the host). Decide in PLAN.md.
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: all
-    #           capabilities: [gpu]
-
-  # AI chat front end.
+  # AI chat front end. Models come from Ollama on DS9.
   open-webui:
     image: ghcr.io/open-webui/open-webui:${OPEN_WEBUI_TAG:?set OPEN_WEBUI_TAG in .env}
     depends_on:
-      - ollama
-      - searxng
+      searxng:
+        condition: service_healthy
     environment:
-      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:?set OLLAMA_BASE_URL (Ollama on DS9) in .env}
       WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env}
+      WEBUI_URL: ${OPEN_WEBUI_PUBLIC_URL:-}
       # Built-in web search via our SearXNG. These are "persistent config" values:
       # read on first start only; afterwards change them in Admin Settings.
-      ENABLE_WEB_SEARCH: ${OPEN_WEBUI_WEB_SEARCH:-true}
+      ENABLE_WEB_SEARCH: "true"
       WEB_SEARCH_ENGINE: searxng
       SEARXNG_QUERY_URL: http://searxng:8080/search?q=<query>
       # Telemetry is already off in the image; stated here for clarity.
@@ -72,26 +82,34 @@ services:
       ANONYMIZED_TELEMETRY: "false"
     volumes:
       - ${DATA_DIR:-./data}/open-webui:/app/backend/data
-      - ${EXPORTS_DIR:-./data/exports}:/exports   # Phase 2: .md/.docx for Euro-Office
     ports:
-      - "${BIND_ADDR:-127.0.0.1}:${OPEN_WEBUI_PORT:-3000}:8080"
+      - <<: *lan
+        target: 8080
+        published: ${OPEN_WEBUI_PORT:-3000}
+    # Health check is built into the image (curl /health).
     restart: unless-stopped
 
-  # AI answer engine (formerly Perplexica), slim image = no bundled SearXNG.
-  # Model provider (Ollama) is confirmed in its first-run setup screen.
+  # AI answer engine (formerly Perplexica); slim image = no bundled SearXNG.
+  # Pick the Ollama chat/embedding models in Vane's first-run setup screen.
   vane:
     image: docker.io/itzcrazykns1337/vane:${VANE_TAG:?set VANE_TAG in .env}
     depends_on:
-      - searxng
-      - ollama
+      searxng:
+        condition: service_healthy
     environment:
       SEARXNG_API_URL: http://searxng:8080
-      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:?set OLLAMA_BASE_URL (Ollama on DS9) in .env}
     volumes:
       - ${DATA_DIR:-./data}/vane:/home/vane/data
     ports:
-      - "${BIND_ADDR:-127.0.0.1}:${VANE_PORT:-3001}:3000"
+      - <<: *lan
+        target: 3000
+        published: ${VANE_PORT:-3001}
+    healthcheck:
+      # Slim image has no curl/wget; use Node's fetch.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     restart: unless-stopped
-
-# Health checks are added per service in Phase 1 once each image's available
-# tooling (curl/wget) is confirmed; see docs/OPERATIONS.md#health-checks.
