@@ -1,0 +1,115 @@
+# encarta-stack (internal codename) — core services on the service host.
+#
+# Usage (from this directory):
+#   cp .env.example .env   # fill in LAN IP, Ollama URL, secrets
+#   docker compose config -q && docker compose up -d
+#   ../scripts/healthcheck.sh
+#
+# External, NOT defined here (connected by URL only):
+#   - Ollama on DS9            -> OLLAMA_BASE_URL
+#   - Euro-Office + Nextcloud  -> EUROOFFICE_URL (Phase 2)
+#
+# Image facts checked against upstream on 2026-09-29; tags/digests are tracked
+# in docs/ARCHITECTURE.md "Pinned versions".
+
+name: encarta-stack
+
+x-lan-port: &lan
+  # All published ports bind to the service host's LAN IP only.
+  host_ip: ${BIND_ADDR:?set BIND_ADDR (service host LAN IP) in .env}
+
+services:
+  # Offline encyclopedia: serves every *.zim in ${ZIM_DIR}, with full-text search.
+  kiwix:
+    image: ghcr.io/kiwix/kiwix-serve:${KIWIX_TAG:?set KIWIX_TAG in .env}
+    command: ["*.zim"]            # expanded inside /data by the image's start.sh
+    volumes:
+      - ${ZIM_DIR:-./data/zim}:/data:ro
+    ports:
+      - <<: *lan
+        target: 8080
+        published: ${KIWIX_PORT:-8080}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/catalog/v2/root.xml"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  # Private metasearch. JSON output enabled in searxng/settings.yml for tools.
+  searxng:
+    image: docker.io/searxng/searxng:${SEARXNG_TAG:?set SEARXNG_TAG in .env}
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?set SEARXNG_SECRET in .env}
+      SEARXNG_BASE_URL: ${SEARXNG_BASE_URL:?set SEARXNG_BASE_URL in .env}
+      # Image default is "::" which fails where IPv6 is disabled.
+      GRANIAN_HOST: 0.0.0.0
+    volumes:
+      # The container chowns this directory to its own user (uid 977).
+      - ./searxng:/etc/searxng
+      - ${DATA_DIR:-./data}/searxng:/var/cache/searxng
+    ports:
+      - <<: *lan
+        target: 8080
+        published: ${SEARXNG_PORT:-8081}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  # AI chat front end. Models come from Ollama on DS9.
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:${OPEN_WEBUI_TAG:?set OPEN_WEBUI_TAG in .env}
+    depends_on:
+      searxng:
+        condition: service_healthy
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:?set OLLAMA_BASE_URL (Ollama on DS9) in .env}
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env}
+      WEBUI_URL: ${OPEN_WEBUI_PUBLIC_URL:-}
+      # Built-in web search via our SearXNG. These are "persistent config" values:
+      # read on first start only; afterwards change them in Admin Settings.
+      ENABLE_WEB_SEARCH: "true"
+      WEB_SEARCH_ENGINE: searxng
+      SEARXNG_QUERY_URL: http://searxng:8080/search?q=<query>
+      # Telemetry is already off in the image; stated here for clarity.
+      SCARF_NO_ANALYTICS: "true"
+      DO_NOT_TRACK: "true"
+      ANONYMIZED_TELEMETRY: "false"
+    volumes:
+      - ${DATA_DIR:-./data}/open-webui:/app/backend/data
+    ports:
+      - <<: *lan
+        target: 8080
+        published: ${OPEN_WEBUI_PORT:-3000}
+    # Health check is built into the image (curl /health).
+    restart: unless-stopped
+
+  # AI answer engine (formerly Perplexica); slim image = no bundled SearXNG.
+  # Pick the Ollama chat/embedding models in Vane's first-run setup screen.
+  vane:
+    image: docker.io/itzcrazykns1337/vane:${VANE_TAG:?set VANE_TAG in .env}
+    depends_on:
+      searxng:
+        condition: service_healthy
+    environment:
+      SEARXNG_API_URL: http://searxng:8080
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:?set OLLAMA_BASE_URL (Ollama on DS9) in .env}
+    volumes:
+      - ${DATA_DIR:-./data}/vane:/home/vane/data
+    ports:
+      - <<: *lan
+        target: 3000
+        published: ${VANE_PORT:-3001}
+    healthcheck:
+      # Slim image has no curl/wget; use Node's fetch.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped

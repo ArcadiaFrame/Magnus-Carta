@@ -1,0 +1,64 @@
+# encarta-stack .gitignore
+# Content, models, runtime data and secrets never go in git.
+
+# --- ZIM archives (incl. split parts .zimaa, .zimab, …) ---
+*.zim
+*.zim.*
+*.zima?
+library*.xml
+
+# --- Model weights ---
+*.gguf
+*.ggml
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.ckpt
+models/
+
+# --- Runtime data / volumes / exports ---
+data/
+volumes/
+exports/
+backups/
+*.sqlite
+*.sqlite3
+*.db
+*.tgz
+*.tar.gz
+
+# --- Downloaded content (manifests are tracked) ---
+content/*
+!content/manifests/
+downloads/
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# --- Build output (Phase 4 Tauri shell etc.) ---
+node_modules/
+dist/
+target/
+shell/src-tauri/gen/
+
+# --- Python / editors / OS ---
+__pycache__/
+*.pyc
+.venv/
+.ruff_cache/
+.pytest_cache/
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

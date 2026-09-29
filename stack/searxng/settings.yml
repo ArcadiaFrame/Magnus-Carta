@@ -1,0 +1,27 @@
+# SearXNG settings for the service host (internal codename: encarta-stack).
+# Based on the upstream template (utils/templates/etc/searxng/settings.yml).
+# Only overrides are listed; everything else comes from SearXNG defaults.
+
+use_default_settings: true
+
+general:
+  debug: false
+  # User-facing: never a Microsoft name. Rename when PRODUCT_NAME is chosen.
+  instance_name: "Search"
+
+search:
+  safe_search: 0          # off for now; kid-safe settings come with per-user profiles
+  autocomplete: ""        # no third-party autocomplete calls
+  formats:
+    - html
+    - json                # required by Open WebUI, Vane and Phase 2 tools
+
+server:
+  # Overridden by $SEARXNG_SECRET from .env — never put a real key here.
+  secret_key: "overridden-by-env"
+  # Limiter is meant for public instances. This one is LAN/internal-only and is
+  # queried by our own services, so it is off and no Valkey is needed.
+  # Turn it on (and add a valkey service) if the instance is ever exposed.
+  limiter: false
+  image_proxy: true
+  method: "GET"
