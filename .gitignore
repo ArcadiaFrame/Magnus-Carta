@@ -1,0 +1,75 @@
+# ------------------------------------------------------------------
+# Magnus Carta .gitignore
+# Content, models and container state never go in git: they are large,
+# re-downloadable, and some carry licenses that forbid redistribution
+# alongside code. Scripts fetch them; git tracks only the scripts.
+# ------------------------------------------------------------------
+
+# --- Kiwix ZIM archives (incl. split parts like .zimaa, .zimab) ---
+*.zim
+*.zim.*
+*.zima?
+*.zim.part
+*.zim.meta4
+library.xml
+library*.xml
+
+# --- AI model files ---
+*.gguf
+*.ggml
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.ckpt
+models/
+ollama/
+
+# --- Data volumes / bind mounts ---
+data/
+volumes/
+content/*
+!content/manifests/
+exports/
+shared/
+backups/
+*.sqlite
+*.sqlite3
+*.db
+
+# --- Downloaded education content (Phase 3) ---
+kolibri/
+openstax/
+libretexts/
+downloads/
+*.pdf
+*.epub
+*.tar.gz
+*.tgz
+*.zip
+
+# --- Secrets / local config ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# --- Editor / OS / tooling cruft ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+__pycache__/
+*.pyc
+.venv/
+venv/
+node_modules/
+dist/
+build/
+*.log
