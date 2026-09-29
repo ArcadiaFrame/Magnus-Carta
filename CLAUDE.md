@@ -1,57 +1,82 @@
-# CLAUDE.md
+# CLAUDE.md — encarta-stack
 
-Guidance for Claude (and other contributors) working in this repository.
+Base instructions for every session in this repo. Read this first; read other
+files only as needed.
 
-## What this project is
-Magnus Carta is an offline, self-hosted encyclopedia + AI research stack for a
-Docker homelab: kiwix-serve (ZIM encyclopedias), SearXNG + Vane (web and AI
-search), Open WebUI + Ollama (chat), connected to an external Euro-Office
-Document Server. A Vista/Office 2007 "Aero"-style desktop shell comes last
-(Phase 4). See `PLAN.md` for phases and open questions.
+## Project summary
+encarta-stack is a self-hosted, Encarta-style offline encyclopedia and AI
+research workstation for a Docker homelab:
+- **kiwix-serve** — offline Wikipedia and other ZIM files, full-text search
+- **SearXNG** — private metasearch (JSON output enabled)
+- **Vane** (formerly Perplexica) — AI search, slim image pointed at our SearXNG
+- **Open WebUI + Ollama** — local AI chat, with our tools
+- **Euro-Office Document Server** — *separate project*; we only connect to it
+- Later: a Windows Vista / Office 2007 "Aero" desktop shell built with Tauri
 
-## Current phase
-**Phase 0 — planning only.** Do not add compose files, scripts or code until
-the owner has reviewed `PLAN.md` and answered the Phase 1 open questions.
-Work one phase at a time; stop for review at the end of each phase.
+## Repo map
+```
+CLAUDE.md                 this file: rules, current state, decisions log
+PLAN.md                   phases with checkboxes and "Decide:" items
+README.md                 short overview
+docs/ARCHITECTURE.md      services, diagram, integrations, pinned versions, tools
+docs/CONTENT.md           sources, licenses, editions, disk sizes
+docs/OPERATIONS.md        add/remove/swap/update services, content, models, health, backups
+stack/docker-compose.yml  the stack
+stack/.env.example        every variable (copy to stack/.env, git-ignored)
+stack/searxng/settings.yml
+tools/                    Open WebUI tools (Phase 2)
+presets/                  Open WebUI model presets (Phase 2)
+content/manifests/        edition manifests (Phase 3)
+scripts/                  fetch / update / health scripts
+shell/                    Tauri Aero shell (Phase 4)
+stack/data/               runtime data — git-ignored
+```
 
-## Hard rules
-- **Never commit content or state:** no `.zim`, model weights (`.gguf`,
-  `.safetensors`, …), Docker volumes, exports, databases or `.env`. They are
-  covered by `.gitignore`; keep it that way. Commit scripts and manifests that
-  *fetch* content instead.
-- **Open source only.** Every new dependency must have a license that permits
-  self-hosting. Record it in the license table in `PLAN.md` when adding it.
-  Flag non-OSI licenses (e.g. Open WebUI's branding clause, Llama/Gemma model
-  licenses) to the owner rather than silently adopting them.
-- **Do not embed whole ZIMs into a vector DB.** Encyclopedia retrieval goes
-  through kiwix-serve's full-text search + article fetch at query time.
-- **Euro-Office is external.** It is the owner's separate fork. Only connect
-  to it via configuration (URL, JWT secret). Never vendor, build or modify it
-  from this repo.
-- **No Microsoft assets or trademarks** in the Phase 4 shell: evoke the Aero
-  style with original CSS/artwork and openly licensed fonts/icons. Do not call
-  the product "Encarta".
-- **Pin versions.** Docker images use explicit tags (no `:latest`); Python/JS
-  deps are pinned.
-- **No secrets in git.** Use `.env` (ignored) and keep `.env.example` current.
+## Rules
+1. **Never commit** ZIM files, model weights, Docker volumes/data, exports,
+   databases or secrets (`.env`). `.gitignore` covers them — don't weaken it.
+2. **One component per change.** One service, tool or script per commit.
+3. **Pin images once working.** Candidate tags live in `.env.example`; after a
+   tag is verified, record tag + digest in ARCHITECTURE.md "Pinned versions".
+   No `:latest` in a working `.env`.
+4. **Update docs in the same commit** as the change (ARCHITECTURE tables,
+   PLAN checkboxes, "Current state" below, decisions log).
+5. **Wiki access is a tool, not an index.** The AI reaches ZIM content only
+   through kiwix-serve `/search` and `/raw` calls at question time. Never
+   build a full vector index of ZIM content.
+6. **License check** before adding any component, model or content source:
+   it must allow self-hosting; record it in ARCHITECTURE.md or CONTENT.md.
+   Flag non-OSI or non-commercial terms to the owner.
+7. **Verify against current upstream docs**, not memory, for image names,
+   ports, env vars and APIs. Note the check date.
+8. **Euro-Office is external.** Connect via `EUROOFFICE_URL` /
+   `EUROOFFICE_JWT_SECRET` only; never vendor, build or modify it here.
+9. **Stop for review** at the end of each phase and whenever a "Decide:" item
+   blocks progress.
+10. **Save tokens:** `grep`/`rg` for what you need instead of reading large
+    files or logs whole; read files in ranges; never open ZIMs or model files.
 
-## Conventions (apply from Phase 1)
-- Compose file: `compose.yaml` at repo root; one service per component;
-  services talk over an internal Docker network by service name.
-- Bind-mounted data under `data/<service>/`; shared exports under
-  `shared/exports/`.
-- Service config under `config/<service>/`.
-- Scripts under `scripts/` (POSIX `sh`/bash, `set -euo pipefail`, shellcheck
-  clean) or Python 3.11+ (ruff-clean, type hints).
-- Open WebUI tools under `tools/`, one file per tool, each with tests.
-- Downloads must be resumable and checksum-verified.
-- Before committing: `docker compose config -q` (once compose exists),
-  `shellcheck scripts/**/*.sh`, `ruff check`, `pytest`.
+## End-of-session checklist
+- [ ] `docker compose -f stack/docker-compose.yml config -q` passes (with a `.env`)
+- [ ] Scripts: `shellcheck`; Python: `ruff check` and `pytest` (once they exist)
+- [ ] `git status` shows no data, models, ZIMs or secrets staged
+- [ ] PLAN.md boxes ticked; ARCHITECTURE/CONTENT/OPERATIONS updated
+- [ ] "Current state" below updated; decisions log appended
+- [ ] Committed and pushed
 
-## Useful references
-- kiwix-serve: https://wiki.kiwix.org/wiki/Kiwix-serve
-- Kiwix ZIM downloads: https://download.kiwix.org/zim/
-- SearXNG docs: https://docs.searxng.org/
-- Vane: https://github.com/ItzCrazyKns/Vane
-- Open WebUI tools: https://docs.openwebui.com/features/plugin/tools/
-- Ollama: https://github.com/ollama/ollama
+## Current state
+*Updated 2026-09-29.*
+- Phase 0 complete: planning docs and a draft, **undeployed** compose stack.
+- Image names, ports, env vars and kiwix/SearXNG APIs checked against upstream
+  repos on 2026-09-29. Image tags in `.env.example` are unverified candidates.
+- Nothing has been run. Next: owner answers Phase 1 "Decide:" items in PLAN.md.
+
+## Decisions log
+| Date | Decision | Why |
+|---|---|---|
+| 2026-09-29 | Retrieval through kiwix-serve search/article tools; no vector index of ZIMs | Full Wikipedia embeddings are huge and stale; kiwix already has a full-text index |
+| 2026-09-29 | Euro-Office stays external, connected by URL + JWT | It is a separate project (owner's fork) |
+| 2026-09-29 | Compose lives in `stack/`; runtime data in `stack/data/` (configurable) | Keeps repo root for docs/code |
+| 2026-09-29 | Host ports bind to `127.0.0.1` by default | Safe default until reverse proxy / LAN exposure is decided |
+| 2026-09-29 | SearXNG limiter off, no Valkey | Internal-only instance queried by our own services; revisit if exposed |
+| 2026-09-29 | Vane uses the slim image with our SearXNG | One SearXNG for the whole stack |

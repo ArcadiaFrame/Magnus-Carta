@@ -1,20 +1,13 @@
-# ------------------------------------------------------------------
-# Magnus Carta .gitignore
-# Content, models and container state never go in git: they are large,
-# re-downloadable, and some carry licenses that forbid redistribution
-# alongside code. Scripts fetch them; git tracks only the scripts.
-# ------------------------------------------------------------------
+# encarta-stack .gitignore
+# Content, models, runtime data and secrets never go in git.
 
-# --- Kiwix ZIM archives (incl. split parts like .zimaa, .zimab) ---
+# --- ZIM archives (incl. split parts .zimaa, .zimab, …) ---
 *.zim
 *.zim.*
 *.zima?
-*.zim.part
-*.zim.meta4
-library.xml
 library*.xml
 
-# --- AI model files ---
+# --- Model weights ---
 *.gguf
 *.ggml
 *.safetensors
@@ -24,32 +17,24 @@ library*.xml
 *.onnx
 *.ckpt
 models/
-ollama/
 
-# --- Data volumes / bind mounts ---
+# --- Runtime data / volumes / exports ---
 data/
 volumes/
-content/*
-!content/manifests/
 exports/
-shared/
 backups/
 *.sqlite
 *.sqlite3
 *.db
-
-# --- Downloaded education content (Phase 3) ---
-kolibri/
-openstax/
-libretexts/
-downloads/
-*.pdf
-*.epub
-*.tar.gz
 *.tgz
-*.zip
+*.tar.gz
 
-# --- Secrets / local config ---
+# --- Downloaded content (manifests are tracked) ---
+content/*
+!content/manifests/
+downloads/
+
+# --- Secrets ---
 .env
 .env.*
 !.env.example
@@ -57,19 +42,23 @@ downloads/
 *.key
 secrets/
 
-# --- Editor / OS / tooling cruft ---
-.DS_Store
-Thumbs.db
-desktop.ini
+# --- Build output (Phase 4 Tauri shell etc.) ---
+node_modules/
+dist/
+target/
+shell/src-tauri/gen/
+
+# --- Python / editors / OS ---
+__pycache__/
+*.pyc
+.venv/
+.ruff_cache/
+.pytest_cache/
 .vscode/
 .idea/
 *.swp
 *~
-__pycache__/
-*.pyc
-.venv/
-venv/
-node_modules/
-dist/
-build/
+.DS_Store
+Thumbs.db
+desktop.ini
 *.log

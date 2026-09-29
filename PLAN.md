@@ -1,281 +1,118 @@
-# Magnus Carta — Project Plan
+# PLAN — encarta-stack
 
-An offline, self-hosted encyclopedia and AI research workstation in the spirit
-of a 2000s multimedia encyclopedia, built entirely from open-source parts and
-running on a Docker homelab.
+The forward procedure. Work top to bottom; tick boxes in the same commit as
+the work. Items marked **Decide:** are the owner's call and block the steps
+after them in that phase.
 
-Status: **Phase 0 (planning) complete — awaiting review.**
-
----
-
-## Guiding principles
-
-1. **Offline first.** Everything except web search (SearXNG / Vane) and model
-   downloads must work with the WAN unplugged.
-2. **Retrieve, don't embed.** The encyclopedia is queried live through
-   kiwix-serve's own full-text index. No vector DB of Wikipedia.
-3. **Open source and self-hostable only.** Every component's license must
-   allow running it on our own hardware. See the license table below.
-4. **Content stays out of git.** ZIMs, models and volumes are downloaded by
-   scripts into ignored directories.
-5. **Loose coupling.** Each service stays a stock upstream image where
-   possible. Our code is glue: tools, scripts, and (later) the desktop shell.
-6. **Euro-Office is external.** It is the owner's separate fork. This repo only
-   connects to it (URL + JWT secret); it never builds or vendors it.
+Status: **Phase 0 done (planning docs). Waiting on Phase 1 "Decide" answers.**
 
 ---
 
-## Component inventory and licenses
+## Phase 0 — Plan and document
 
-| Component | Role | License | Self-host notes |
-|---|---|---|---|
-| [kiwix-serve](https://github.com/kiwix/kiwix-tools) (kiwix-tools) | Serves ZIM files, full-text search | GPL-3.0 | Official image `ghcr.io/kiwix/kiwix-serve` |
-| [SearXNG](https://github.com/searxng/searxng) | Private metasearch | AGPL-3.0 | Must enable `json` output format for tool use |
-| [Vane](https://github.com/ItzCrazyKns/Vane) (formerly Perplexica) | AI answer engine over SearXNG | MIT | Can point at our Ollama + SearXNG |
-| [Open WebUI](https://github.com/open-webui/open-webui) | Chat UI, tools, RAG | Open WebUI License (BSD-3 + branding clause) | Self-hosting allowed; **branding may not be removed** above 50 users/30 days without an enterprise license. See Phase 4 questions. |
-| [Ollama](https://github.com/ollama/ollama) | Local LLM runtime | MIT | Model weights have **their own** licenses (see Phase 1 questions) |
-| Euro-Office Document Server | Edit .docx/.md output | Owner's fork (ONLYOFFICE-derived, AGPL-3.0 assumed) | External; connect only |
-| [Kolibri](https://github.com/learningequality/kolibri) (Phase 3) | Offline K-12 learning platform | MIT | Content channels carry individual licenses |
-| OpenStax (Phase 3) | Textbooks | CC BY 4.0 (a few titles CC BY-NC-SA) | Record license per title |
-| LibreTexts (Phase 3) | Textbooks | Mostly CC BY-NC-SA, varies per page | Kiwix already packages several LibreTexts ZIMs |
-| Wikipedia / Wikimedia ZIMs | Encyclopedia content | CC BY-SA 4.0 (+ GFDL for text) | Attribution shown in article view |
-
-Phase 4 candidates (not yet chosen) are listed in that phase.
+- [x] CLAUDE.md, PLAN.md, README.md, .gitignore
+- [x] docs/ARCHITECTURE.md, docs/CONTENT.md, docs/OPERATIONS.md
+- [x] Draft `stack/docker-compose.yml`, `stack/.env.example`, `stack/searxng/settings.yml`
+- [x] Check image names, ports and APIs against upstream (2026-09-29)
 
 ---
 
-## Phase 1 — Stack running with a small test ZIM
+## Phase 1 — Core stack running with a tiny test ZIM
 
-**Goal:** `docker compose up -d` on the homelab brings up every service, all
-talking to each other, using a tiny ZIM so the loop is fast.
+### Decisions
+- [ ] **Decide:** Host hardware — CPU, RAM, disk, and GPU (none / NVIDIA / AMD / Intel)? Sets the Ollama setup and model sizes.
+- [ ] **Decide:** Where do `DATA_DIR` and `ZIM_DIR` live (local SSD, ZFS pool, NAS)? Full edition needs up to ~500 GB.
+- [ ] **Decide:** Access — host-only behind a reverse proxy (which: Traefik, Caddy, Nginx Proxy Manager?) or ports open on the LAN? Remote access via VPN?
+- [ ] **Decide:** Where is Euro-Office running (same Docker host or another machine), and what are its URL and JWT secret?
+- [ ] **Decide:** Starter models for Ollama (e.g. one ~7–8B chat model, one small fast model). Is a custom-license model (Llama, Gemma) acceptable, or Apache/MIT weights only (e.g. Qwen, Mistral)?
+- [ ] **Decide:** Accept Open WebUI's license (BSD-3 + branding clause; branding may be changed only with ≤50 users/30 days or permission)?
+- [ ] **Decide:** SearXNG safe-search level (0/1/2) and which engines to enable.
 
-### Deliverables
-- `compose.yaml` with services: `kiwix`, `searxng`, `vane`, `open-webui`,
-  `ollama`, plus a Euro-Office connection defined by env vars only.
-- `.env.example` documenting every variable (ports, secrets, paths, Euro-Office
-  URL + JWT secret). Real `.env` is git-ignored.
-- `config/searxng/settings.yml` with JSON output enabled, a generated secret,
-  limiter configured for internal use.
-- `scripts/fetch-test-zim.sh` — downloads one small ZIM (candidates:
-  `wikipedia_en_100_mini` ≈ few MB, or `wikipedia_en_ray_charles` the classic
-  Kiwix test file) into `data/zim/` and verifies its checksum.
-- `scripts/pull-models.sh` — pulls one small chat model and (optionally) one
-  embedding model into Ollama.
-- `scripts/healthcheck.sh` — curls each service and reports up/down.
-- Directory layout (all git-ignored):
-  ```
-  data/zim/        ZIM files (mounted read-only into kiwix)
-  data/ollama/     model store
-  data/open-webui/ Open WebUI state
-  data/searxng/    SearXNG cache
-  data/vane/       Vane state
-  shared/exports/  chat exports readable by Euro-Office (Phase 2)
-  ```
+### Steps
+- [ ] Create `stack/.env` from the example; generate secrets.
+- [ ] `scripts/fetch-dev-set.sh`: download the Dev set ZIMs with resume + sha256 check.
+- [ ] Bring up one service at a time, in order: kiwix → searxng → ollama → open-webui → vane. One commit each.
+- [ ] kiwix: library page lists the ZIM; `/search?...&format=xml` returns results.
+- [ ] searxng: `/search?q=test&format=json` returns JSON.
+- [ ] ollama: pull the chosen models.
+- [ ] open-webui: chat works with an Ollama model; built-in SearXNG web search works.
+- [ ] vane: complete first-run setup with Ollama; answers a question using SearXNG.
+- [ ] Euro-Office: `/healthcheck` reachable from the stack's host.
+- [ ] Add compose `healthcheck:` blocks and `scripts/healthcheck.sh`.
+- [ ] Pin every image to a verified tag (+ digest) in `.env.example` and ARCHITECTURE.md.
+- [ ] Update "Current state" in CLAUDE.md.
 
-### Acceptance criteria
-- kiwix-serve library page lists the test ZIM; `/search?pattern=...` returns
-  results.
-- SearXNG returns JSON at `/search?q=test&format=json`.
-- Open WebUI can chat with an Ollama model.
-- Vane answers a question using SearXNG + Ollama.
-- Euro-Office Document Server `/healthcheck` is reachable from the stack's
-  network.
-- All image tags pinned (no `:latest`); `docker compose config` validates.
-
-### Open questions — Phase 1
-1. **Hardware:** CPU/RAM/disk on the homelab host? Is there a GPU (NVIDIA /
-   AMD / Intel)? This decides the Ollama image variant and model sizes.
-2. **Storage:** Where do large volumes live (local SSD, ZFS pool, NAS over
-   NFS/SMB)? Full English Wikipedia with pictures is ~100+ GB.
-3. **Networking:** Expose services on host ports, or behind an existing reverse
-   proxy (Traefik / Caddy / Nginx Proxy Manager)? Internal DNS names?
-   HTTPS certs?
-4. **Access:** LAN-only, or also via VPN (WireGuard / Tailscale / Headscale)?
-   Anything internet-facing?
-5. **Auth:** Single user, or accounts for household/students? SSO (Authelia /
-   Authentik) now or later?
-6. **Euro-Office location:** Same Docker host (shared network) or separate
-   machine? Its URL and JWT secret?
-7. **Starter models:** Which chat model(s)? Model licenses differ: e.g. Qwen and
-   Mistral releases are mostly Apache-2.0; Llama and Gemma ship under custom
-   community licenses that permit self-hosting but are not OSI-approved.
-   Is Apache/MIT-only a hard rule for models too?
-8. **Test ZIM:** `wikipedia_en_100_mini` or something else?
-9. **Updates:** Manual image bumps, or Renovate/Watchtower-style automation?
-10. **Backups:** Which volumes need backup (Open WebUI DB, exports) vs. which
-    are re-downloadable (ZIMs, models)?
+**Done when:** `docker compose up -d` from a clean checkout plus `.env` brings up all five services healthy, with pinned tags.
 
 ---
 
-## Phase 2 — Research tools in Open WebUI
+## Phase 2 — Open WebUI tools and the "Encarta" preset
 
-**Goal:** The AI can look things up in the offline encyclopedia and the web,
-cite what it found, and hand results to Euro-Office as documents.
+### Decisions
+- [ ] **Decide:** How exported files open in Euro-Office. The Document Server is an editor engine, not a file browser; it needs a host that gives it a file URL + save callback. Options: (a) small connector service in this repo serving `exports/`, (b) Nextcloud/Seafile integration, (c) WOPI if your fork supports it. What does your fork support?
+- [ ] **Decide:** Export formats — `.md`, `.docx`, or both? A `.docx` template (styles/letterhead)?
+- [ ] **Decide:** Citation style — inline links, footnotes, or APA/MLA?
+- [ ] **Decide:** Default search scope once there are many ZIMs — all English ZIMs, per edition, or chosen per chat?
+- [ ] **Decide:** Web search default in the preset — off (offline feel) or on?
 
-### Deliverables (Open WebUI Tools, Python, stored in `tools/`)
-1. **`kiwix_search`** — calls kiwix-serve's full-text search
-   (`/search?books.name=<book>&pattern=<q>&format=xml`, exact endpoint to be
-   confirmed against the pinned kiwix-serve version) and returns titles,
-   snippets and article URLs. Supports searching one book or all books.
-2. **`kiwix_fetch_article`** — fetches an article's HTML, strips it to clean
-   text/Markdown (headings kept, infobox summarized, navboxes/references
-   dropped), truncates to a token budget, returns with source URL + license
-   line for citation.
-3. **`web_search`** — SearXNG JSON API. (Alternative: Open WebUI's built-in
-   SearXNG web-search integration; decide below.)
-4. **`save_document`** — writes the current answer or a whole chat to
-   `shared/exports/` as `.md` and/or `.docx` (via `python-docx` or pandoc), with
-   a sources/attribution section.
-5. **Euro-Office link** — produces a link that opens the saved file in
-   Euro-Office (mechanism is an open question below).
-6. A **"Researcher" model preset/system prompt** in Open WebUI that prefers
-   kiwix first, web second, and always cites.
-7. Tests for each tool against the Phase 1 test ZIM and a mocked SearXNG.
+### Steps
+- [ ] `tools/wiki_search.py`: kiwix `/search` (XML) → titles, snippets, URLs. Valves: `KIWIX_URL`, default books, `pageLength`.
+- [ ] `tools/wiki_article.py`: kiwix `/raw/<zim>/content/<path>` → cleaned Markdown (drop navboxes/refs), token-budget truncation, source + license line.
+- [ ] `tools/web_search.py`: SearXNG JSON; or decide the built-in web search is enough.
+- [ ] `tools/save_document.py`: write chat/answer to `/exports` as `.md` / `.docx` with a Sources section.
+- [ ] Euro-Office open link per the decision above.
+- [ ] "Encarta" model preset in Open WebUI: system prompt (encyclopedia tone, wiki first, web second, always cite), tools attached. Export its JSON to `presets/`.
+- [ ] Tests for each tool (pytest; kiwix against the Dev set, SearXNG mocked).
+- [ ] Fill the Tools table in ARCHITECTURE.md.
 
-### Explicitly out of scope
-- Bulk-embedding Wikipedia or any full ZIM into a vector store. (Open WebUI's
-  RAG may still be used for user-uploaded documents.)
-
-### Open questions — Phase 2
-1. **Web search path:** Custom `web_search` tool, Open WebUI's native SearXNG
-   integration, or both? Where does Vane fit — a separate "deep research"
-   UI, or called from Open WebUI?
-2. **Offline vs. online default:** Should web search be off by default and
-   toggled per chat, to keep the "offline encyclopedia" feel?
-3. **Opening files in Euro-Office:** Document Server is an editor engine, not a
-   file browser; something must hand it a document URL + callback URL. Options:
-   (a) a tiny custom connector service in this repo serving `shared/exports/`
-   and implementing the Docs API callback, (b) an existing host such as
-   Nextcloud or Seafile that Euro-Office already integrates with, (c) WOPI if
-   the fork supports it. Which does your fork already support?
-4. **Export format:** `.md`, `.docx`, or both? Include a template (letterhead,
-   styles) for `.docx`? Should Euro-Office edits be saved back to the same
-   folder?
-5. **Citation style:** Inline links, footnotes, or a formal style (APA/MLA)
-   for school use?
-6. **Multi-book search:** Which ZIMs does the tool search by default once
-   there are many (all, per content tier, per user selection)?
-7. **Context budget:** Max article length passed to the model — depends on
-   the chosen models' context windows.
-8. **Filesystem permissions:** UID/GID for `shared/exports/` so Open WebUI
-   writes and Euro-Office reads without running as root.
+**Done when:** in the Encarta preset, a question gets an answer citing Dev-set articles, and "save this" produces a file Euro-Office opens.
 
 ---
 
-## Phase 3 — Content tiers and download scripts
+## Phase 3 — Content editions and download/update scripts
 
-**Goal:** Reproducible, resumable, checksum-verified downloads of curated
-content bundles, selectable by tier.
+### Decisions
+- [ ] **Decide:** Languages — English only, or others?
+- [ ] **Decide:** Which edition to install first, and the disk budget for it (see docs/CONTENT.md).
+- [ ] **Decide:** Include non-commercial (NC) content (LibreTexts, Khan Academy, CK-12)? Assumed yes for home use.
+- [ ] **Decide:** OpenStax as PDFs, or converted to ZIM so it is searchable through kiwix?
+- [ ] **Decide:** Kolibri — standalone UI only, or also reachable from the AI tools / shell?
+- [ ] **Decide:** Update cadence (monthly / quarterly) and whether to keep the previous ZIM for rollback.
 
-### Proposed tiers (sizes approximate, to be confirmed at download time)
+### Steps
+- [ ] `content/manifests/{dev,k12,undergrad,full}.yaml`: source, URL pattern, license, NC flag, expected size.
+- [ ] `scripts/content/fetch.py`: resolve latest dated ZIM from the Kiwix OPDS catalog, resumable download, sha256 verify, atomic swap, restart kiwix.
+- [ ] `scripts/content/estimate.py`: disk size of an edition before download.
+- [ ] `scripts/content/update.py`: find newer releases, download, swap, prune.
+- [ ] OpenStax / LibreTexts fetchers (prefer existing LibreTexts ZIMs).
+- [ ] Add Kolibri service (one commit) and `scripts/content/kolibri-import.sh`.
+- [ ] Generate `LICENSES-CONTENT.md` from manifests.
+- [ ] Update docs/CONTENT.md with real sizes.
 
-| Tier | Intended user | Example content |
-|---|---|---|
-| **K-12** | Children / secondary school | Wikipedia for Schools, Simple English Wikipedia, Wiktionary (mini), Kolibri channels (e.g. Khan Academy, PhET simulations), OpenStax high-school/AP titles |
-| **Undergraduate** | University-level study | K-12 tier + English Wikipedia (no-pictures or mini), Wikibooks, Wikisource, Wikiversity, LibreTexts ZIMs, full OpenStax catalog, selected Stack Exchange ZIMs, Project Gutenberg |
-| **Full** | Everything | Undergraduate tier + English Wikipedia maxi (with images), Wiktionary full, Wikivoyage, additional languages, larger Stack Exchange / TED / video ZIMs |
-
-### Deliverables
-- `content/manifests/<tier>.yaml` (tracked; the downloaded content is not):
-  each entry lists source, URL pattern, expected size, license, and
-  checksum/meta4 location.
-- `scripts/content/kiwix-fetch.py` — resolves the **latest** dated ZIM from the
-  Kiwix catalog (OPDS), downloads with resume (aria2c or curl), verifies
-  checksum, atomically swaps old → new, and regenerates `library.xml` for
-  kiwix-serve.
-- `scripts/content/kolibri-import.sh` — imports channels by ID into a Kolibri
-  container (Kolibri added to compose in this phase).
-- `scripts/content/openstax-fetch.py` and `libretexts-fetch.py` — pull
-  licensed materials; prefer existing Kiwix ZIMs for LibreTexts where
-  available so they are searchable by the Phase 2 tools with no new code.
-- `scripts/content/disk-estimate.py` — prints total size for a tier before
-  downloading.
-- A `LICENSES-CONTENT.md` generated from the manifests.
-
-### Open questions — Phase 3
-1. **Languages:** English only, or also other languages (which)?
-2. **Disk budget per tier:** How much space can the Full tier take?
-3. **Images/video:** Include pictures (`maxi`) or text-only (`nopic`) for
-   Wikipedia in the Undergraduate tier? Any video ZIMs at all?
-4. **Update cadence:** Monthly/quarterly refresh of ZIMs? Keep one previous
-   version for rollback?
-5. **Kolibri integration:** Run Kolibri as its own UI only, or also make its
-   content searchable from the AI tools / desktop shell?
-6. **OpenStax/LibreTexts format:** Store as PDF, as HTML, or convert to ZIM
-   (via `zimit` / `openzim` tooling) so everything is searchable through
-   kiwix-serve?
-7. **Non-commercial content:** LibreTexts and some Kolibri/OpenStax items are
-   CC BY-NC-SA. Fine for personal/household use — include them, or keep a
-   strictly-commercial-OK tier?
-8. **Curation:** Which Stack Exchange sites / Kolibri channels are in scope?
-9. **Tier switching:** One tier active at a time, or install tiers
-   cumulatively?
+**Done when:** `fetch.py --edition k12` installs the K-12 edition unattended and the tools search it.
 
 ---
 
-## Phase 4 — "Aero" desktop shell
+## Phase 4 — The Aero desktop shell (Tauri)
 
-**Goal:** A Windows Vista / Office 2007–inspired front end that ties it all
-together as one encyclopedia experience. Original artwork and code only.
+### Decisions
+- [ ] **Decide:** Name and look for anything shared outside your home. "Encarta", "Windows" and "Office" are Microsoft trademarks and their icons/sounds/fonts are copyrighted. Keep "Encarta" as a private project name only, and ship original artwork + open fonts (e.g. Selawik, OFL)?
+- [ ] **Decide:** Front-end framework for the Tauri webview (Svelte / Vue / React / plain TS).
+- [ ] **Decide:** Does the Ask sidebar talk to Open WebUI's API (keeps its tools and history) or directly to Ollama + our tool code?
+- [ ] **Decide:** Atlas scope — world at low zoom (~1 GB) or detailed regional tiles (tens of GB)? (MapLibre GL JS + Protomaps PMTiles of OpenStreetMap data.)
+- [ ] **Decide:** Timeline data — extracted from Wikidata (large one-time job) or a curated smaller set?
+- [ ] **Decide:** User profiles / parental controls tied to editions?
+- [ ] **Decide:** Windows installer only, or also Linux/macOS builds? Code-signing?
 
-### Feature list
-- **Article view** — renders kiwix articles with our own chrome: title bar,
-  breadcrumb, table of contents pane, related articles, font sizing, print.
-- **Ask sidebar** — chat panel that talks to the Phase 2 tools (via Open
-  WebUI's API or directly to Ollama + our tool code), grounded on the open
-  article.
-- **Research Organizer** — collect articles, quotes and chat snippets into
-  projects; export a project to `.docx` → Euro-Office.
-- **Quiz mode** — generates questions from an article or a Kolibri/OpenStax
-  unit; tracks scores locally.
-- **Atlas** — offline world map with place search linking to articles.
-- **Timeline** — interactive timeline of events linked to articles.
-- Ribbon-style toolbar, glass title bars, Aero-style transitions.
+### Steps
+- [ ] Scaffold Tauri app in `shell/`; settings screen for server URLs.
+- [ ] Aero theme: glass title bars, ribbon toolbar, original icons.
+- [ ] Article view (kiwix content in our chrome; TOC, related, print, attribution).
+- [ ] Ask sidebar grounded on the open article.
+- [ ] Research Organizer: collect articles, quotes, chat snippets; export to `.docx` → Euro-Office.
+- [ ] Quiz mode: questions generated from an article; local scores.
+- [ ] Atlas: offline map, place search → articles.
+- [ ] Timeline: events → articles.
+- [ ] Windows installer via Tauri bundler (MSI/NSIS); install/uninstall tested.
 
-### Candidate tech (to decide)
-- **Delivery:** web app served from the stack (works on any device) vs.
-  a desktop wrapper (Tauri — MIT/Apache-2.0) vs. both.
-- **UI:** plain TypeScript + a component library, or a framework
-  (Svelte/Vue/React — all MIT).
-- **Aero styling:** hand-written CSS inspired by the era; existing MIT
-  projects like 7.css can be references. **No Microsoft assets** (icons,
-  wallpapers, sounds, fonts). Font candidates: Selawik (OFL, metric-compatible
-  with Segoe UI), Noto Sans, Open Sans.
-- **Atlas:** MapLibre GL JS (BSD-3) + OpenStreetMap data in a Protomaps
-  PMTiles file (ODbL data, BSD tooling); geotagged Wikipedia coordinates for
-  pins.
-- **Timeline:** vis-timeline (Apache-2.0/MIT) fed by Wikidata dates
-  (CC0) extracted offline.
-
-### Open questions — Phase 4
-1. **Name/branding:** "Magnus Carta" as the product name? "Encarta" and
-   Windows/Office visual assets are Microsoft trademarks/copyright — we evoke
-   the style, but must not reuse the name or assets. Agreed?
-2. **Delivery target:** Browser app, desktop app (which OSes?), or kiosk-style
-   full-screen mode?
-3. **Relationship with Open WebUI:** Shell calls Open WebUI's API (keeps its
-   users, tools, history; its branding clause only matters if we re-skin
-   Open WebUI itself) vs. shell talks to Ollama + our own tool service directly
-   (Open WebUI becomes optional). Which?
-4. **Users and profiles:** Per-child profiles, parental controls, age-based
-   content filtering tied to tiers?
-5. **Atlas scope and size:** World at low zoom only (~1 GB) or detailed
-   regional tiles (tens of GB)?
-6. **Timeline data:** Build from Wikidata dump (large, one-time processing) or
-   a hand-curated smaller dataset?
-7. **Quiz persistence:** Local-only per device, or stored server-side per user?
-8. **Multimedia:** Any "MindMaze"-style game, audio pronunciations, or
-   video — and from which openly licensed sources?
-9. **Accessibility:** Keyboard navigation, screen-reader support, high-contrast
-   theme alongside Aero?
-
----
-
-## Cross-cutting open questions
-1. **Repo license** for our own code: MIT, Apache-2.0, or AGPL-3.0 (matching
-   SearXNG/kiwix spirit)?
-2. **CI:** Add GitHub Actions for lint (`docker compose config`, shellcheck,
-   ruff, pytest) starting Phase 1?
-3. **Target Docker host OS** and Compose version (v2 plugin assumed).
-4. **Telemetry:** Confirm all telemetry disabled in every service (Open WebUI,
-   Vane, Ollama) — assumed yes.
+**Done when:** a Windows PC on the LAN installs the shell and can read, ask, organize, quiz, map and browse the timeline against the homelab stack.

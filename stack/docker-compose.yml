@@ -1,0 +1,97 @@
+# encarta-stack — core services (Phase 1 draft, NOT yet deployed)
+#
+# Usage (from this directory):
+#   cp .env.example .env   # then fill in secrets and paths
+#   docker compose config -q && docker compose up -d
+#
+# Image names, ports, paths and env vars were checked against upstream repos
+# on 2026-09-29 (see docs/ARCHITECTURE.md). Tags come from .env and are
+# candidates until verified working, then recorded in the pinned-versions table.
+#
+# Euro-Office Document Server is NOT defined here: it is a separate project.
+# We only reach it by URL (EUROOFFICE_URL) — see docs/ARCHITECTURE.md.
+
+name: encarta-stack
+
+services:
+  # Offline encyclopedia: serves every *.zim in ${ZIM_DIR}, with full-text search.
+  kiwix:
+    image: ghcr.io/kiwix/kiwix-serve:${KIWIX_TAG:?set KIWIX_TAG in .env}
+    command: ["*.zim"]            # expanded inside /data by the image's start.sh
+    volumes:
+      - ${ZIM_DIR:-./data/zim}:/data:ro
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${KIWIX_PORT:-8080}:8080"
+    restart: unless-stopped
+
+  # Private metasearch. JSON output enabled in searxng/settings.yml for tools.
+  searxng:
+    image: docker.io/searxng/searxng:${SEARXNG_TAG:?set SEARXNG_TAG in .env}
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?set SEARXNG_SECRET in .env}
+      SEARXNG_BASE_URL: ${SEARXNG_BASE_URL:-http://localhost:8081/}
+    volumes:
+      - ./searxng:/etc/searxng
+      - ${DATA_DIR:-./data}/searxng:/var/cache/searxng
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${SEARXNG_PORT:-8081}:8080"
+    restart: unless-stopped
+
+  # Local LLM runtime. Not published to the host by default; reached as ollama:11434.
+  ollama:
+    image: docker.io/ollama/ollama:${OLLAMA_TAG:?set OLLAMA_TAG in .env}
+    volumes:
+      - ${DATA_DIR:-./data}/ollama:/root/.ollama
+    restart: unless-stopped
+    # NVIDIA GPU (requires nvidia-container-toolkit on the host). Decide in PLAN.md.
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  # AI chat front end.
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:${OPEN_WEBUI_TAG:?set OPEN_WEBUI_TAG in .env}
+    depends_on:
+      - ollama
+      - searxng
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?set WEBUI_SECRET_KEY in .env}
+      # Built-in web search via our SearXNG. These are "persistent config" values:
+      # read on first start only; afterwards change them in Admin Settings.
+      ENABLE_WEB_SEARCH: ${OPEN_WEBUI_WEB_SEARCH:-true}
+      WEB_SEARCH_ENGINE: searxng
+      SEARXNG_QUERY_URL: http://searxng:8080/search?q=<query>
+      # Telemetry is already off in the image; stated here for clarity.
+      SCARF_NO_ANALYTICS: "true"
+      DO_NOT_TRACK: "true"
+      ANONYMIZED_TELEMETRY: "false"
+    volumes:
+      - ${DATA_DIR:-./data}/open-webui:/app/backend/data
+      - ${EXPORTS_DIR:-./data/exports}:/exports   # Phase 2: .md/.docx for Euro-Office
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${OPEN_WEBUI_PORT:-3000}:8080"
+    restart: unless-stopped
+
+  # AI answer engine (formerly Perplexica), slim image = no bundled SearXNG.
+  # Model provider (Ollama) is confirmed in its first-run setup screen.
+  vane:
+    image: docker.io/itzcrazykns1337/vane:${VANE_TAG:?set VANE_TAG in .env}
+    depends_on:
+      - searxng
+      - ollama
+    environment:
+      SEARXNG_API_URL: http://searxng:8080
+      OLLAMA_BASE_URL: http://ollama:11434
+    volumes:
+      - ${DATA_DIR:-./data}/vane:/home/vane/data
+    ports:
+      - "${BIND_ADDR:-127.0.0.1}:${VANE_PORT:-3001}:3000"
+    restart: unless-stopped
+
+# Health checks are added per service in Phase 1 once each image's available
+# tooling (curl/wget) is confirmed; see docs/OPERATIONS.md#health-checks.
