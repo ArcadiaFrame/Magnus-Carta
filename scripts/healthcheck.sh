@@ -29,6 +29,8 @@ pass() { printf '  OK    %-22s %s\n' "$1" "$2"; }
 fail() { printf '  FAIL  %-22s %s\n' "$1" "$2"; failures=$((failures + 1)); }
 skip() { printf '  SKIP  %-22s %s\n' "$1" "$2"; }
 get()  { curl -fsS --max-time 10 "$@"; }
+# Note: never pipe into `grep -q` here; with pipefail its early exit can fail
+# the pipeline (SIGPIPE) and report a healthy service as down. Use <<< instead.
 
 echo "Service host $host"
 
@@ -41,7 +43,7 @@ if catalog="$(get "$kiwix/catalog/v2/entries?count=1")"; then
     | head -n1 | sed -E 's#.*/content/([^"/]+)"#\1#')"
   if [[ -z "$book" ]]; then
     fail "kiwix search" "no ZIM files loaded (run scripts/fetch-dev-set.sh)"
-  elif get "$kiwix/search?books.name=$book&pattern=the&format=xml&pageLength=1" | grep -q '<item>'; then
+  elif grep -q '<item>' <<<"$(get "$kiwix/search?books.name=$book&pattern=the&format=xml&pageLength=1" || true)"; then
     pass "kiwix search" "book $book"
   else
     fail "kiwix search" "no results in $book"
@@ -51,14 +53,14 @@ else
 fi
 
 # SearXNG: JSON API must be enabled.
-if get "$searxng/search?q=test&format=json" | grep -q '"results"'; then
+if grep -q '"results"' <<<"$(get "$searxng/search?q=test&format=json" || true)"; then
   pass searxng "$searxng (JSON)"
 else
   fail searxng "$searxng/search?format=json failed"
 fi
 
 # Open WebUI
-if get "$webui/health" | grep -q '"status":[[:space:]]*true'; then
+if grep -q '"status":[[:space:]]*true' <<<"$(get "$webui/health" || true)"; then
   pass open-webui "$webui"
 else
   fail open-webui "$webui/health failed"
@@ -76,7 +78,7 @@ if tags="$(get "$ollama/api/tags")"; then
   pass "ollama (DS9)" "$ollama"
   if [[ -z "$model" ]]; then
     skip "ollama model" "OLLAMA_EXPECTED_MODEL not set"
-  elif printf '%s' "$tags" | grep -qF "\"name\":\"$model\""; then
+  elif grep -qF "\"name\":\"$model\"" <<<"$tags"; then
     pass "ollama model" "$model"
   else
     fail "ollama model" "$model not found on DS9"
