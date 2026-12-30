@@ -9,7 +9,7 @@ better when it's connected. Three ideas, one system:
 |---|---|---|
 | **Encarta** | One trustworthy, browsable place for general knowledge: articles, a dictionary, an atlas, a timeline, quizzes; a polished desktop app | Microsoft names and assets |
 | **Library of Alexandria** | Keep a durable copy of core human knowledge, with a catalog: where each item came from, its version, checksum and license; backed up to the NAS | Hoarding for its own sake; anything not openly licensed or public domain |
-| **Project NOMAD** | Offline-first and adaptive: modular content packs in tiers (Essential / Standard / Comprehensive), practical knowledge (medicine, repair, food), offline maps, easy updates, sized to the hardware | Its container manager (we keep one compose file), its `:latest` images, its name |
+| **Project NOMAD** | Offline-first and adaptive: modular content packs in tiers (Essential / Standard / Comprehensive); back-to-basics, DIY and skills know-how (repair, building, growing food, basic health); offline maps; easy updates; sized to the hardware | Its container manager (we keep one compose file), its `:latest` images, its name, and its video collections (no bulk video) |
 
 Plus a **Learn** layer that turns the library into teaching:
 
@@ -29,8 +29,8 @@ Plus a **Learn** layer that turns the library into teaching:
    anything else. A module earns its place by doing something nothing else in
    the stack does.
 3. **No BS.** One tool per job (one chat UI, one search engine, one map
-   viewer). No telemetry, no filler dashboards, no unpinned images, no AI
-   answers without citations.
+   viewer). Text and pictures, not bulk video. No telemetry, no filler
+   dashboards, no unpinned images, no AI answers without citations.
 4. **Grounded AI.** The AI reads the library through search tools at question
    time and cites what it read. It never relies on a vector index of the whole
    encyclopedia.
@@ -53,8 +53,9 @@ Plus a **Learn** layer that turns the library into teaching:
 | **Documents** | Save and edit research | Nextcloud + Euro-Office (external) | Phase 2 |
 | **Desktop app** | The Aero front end that ties it together | Tauri | Phase 6 |
 
-Vane (AI web search) is in the Phase 1 stack. Once Ask has web search and
-Learn has STORM, it may duplicate them; see the Phase 2 decision in PLAN.md.
+Vane (AI web search) is in the Phase 1 stack. It can be brilliant or
+frustrating, and it overlaps with Ask's web search, so Phase 2 settles it with
+a side-by-side test on real questions. It is not a STORM source.
 
 ## What "done" looks like
 

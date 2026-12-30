@@ -61,26 +61,26 @@ Licenses: Wikibooks/Wikiversity CC BY-SA. LibreTexts mostly **CC BY-NC-SA**
 OpenStax isn't on Kiwix: Phase 3 decides PDF vs. converting to ZIM. These are
 also the inputs for the course builder (Phase 4).
 
-### Practical — medicine, preparedness, repair, food
+### Practical — back to basics, DIY and skills
 
-From NOMAD's categories; each column is one tier.
+Text-and-picture know-how for doing things yourself: repair, building,
+growing and cooking food, basic health, and low-tech living. Based on NOMAD's
+categories, minus its video collections (see "No bulk video" below). Each
+column is one tier.
 
 | Area | Essential | Standard | Comprehensive |
 |---|---|---|---|
-| Medicine | CDC travel health, NHS medicines, medicine & military-medicine guides — 0.3 GB N | + MedlinePlus, openFDA drug labels — +3.4 GB N | + `wikipedia_en_medicine_maxi`, LibreTexts medicine, LibrePathology — +2.9 GB N |
-| Preparedness | Water, food prep, knots guides — 0.15 GB N | + ready.gov (US disaster planning), Outdoors and Ham Radio Stack Exchange — +2.6 GB N | + post-disaster guide, Hundred Rabbits (low-tech living), CD3WD appropriate-technology library, Gutenberg military-science class (LCC U) — +2.6 GB N |
-| Repair & DIY | Woodworking, Mechanics Stack Exchange — 0.4 GB N | + DIY Stack Exchange — +1.9 GB N | + iFixit — +3.3 GB N |
-| Food & growing | Two cookbook sites — 0.05 GB N | + Gardening, Cooking Stack Exchange — +1.2 GB N | + Learn Self-Reliance, Gutenberg agriculture class (LCC S) — +7.9 GB N |
+| Repair & DIY | Woodworking, Mechanics Stack Exchange — 0.4 GB N | + DIY Stack Exchange — +1.9 GB N | + iFixit repair guides — +3.3 GB N |
+| Skills & how-to | Wikibooks how-to shelves (in Learning) | + wikiHow (CC BY-NC-SA) — size TBD | + Appropedia (appropriate technology, CC BY-SA) — size TBD |
+| Food & growing | Two cookbook sites — 0.05 GB N | + Gardening, Cooking Stack Exchange — +1.2 GB N | + Gutenberg agriculture class (LCC S: farming, gardening, animal husbandry) — +4.3 GB N |
+| Basics & low-tech | Water, food preparation, knots guides — 0.15 GB N | + ready.gov (US disaster planning), Outdoors and Ham Radio Stack Exchange — +2.6 GB N | + post-disaster guide, Hundred Rabbits (low-tech living), CD3WD appropriate-technology library — +1.4 GB N |
+| Health | CDC travel health, NHS medicines, field-medicine guides — 0.3 GB N | + MedlinePlus, openFDA drug labels — +3.4 GB N | + `wikipedia_en_medicine_maxi`, LibreTexts medicine, LibrePathology — +2.9 GB N |
 
-NOMAD's preparedness tiers also include about 9.5 GB N of **YouTube prepper
-video collections** (Canadian Prepper, Urban Prepper). They're left out of
-the tiers above: video, one creator's views, and licenses set per creator.
-They can go in the optional Media pack if wanted.
-
-**Health content is reference, not medical advice;** the Ask preset must say so
-when answering health questions. Licenses vary per source (government works,
-CC BY-SA for Stack Exchange, various for guides): recorded per item in the
-manifest.
+wikiHow and Appropedia aren't in NOMAD's catalog: confirm their Kiwix names
+and sizes in Phase 3. **Health content is reference, not medical advice;** the
+Ask preset must say so when answering health questions. Licenses vary per
+source (government works, CC BY-SA for Stack Exchange, various for guides):
+recorded per item in the manifest.
 
 ### Technical — computing and electronics
 
@@ -101,13 +101,13 @@ manifest.
 Gutenberg texts are public domain in the US; Project Gutenberg's trademark
 terms apply to their packaging. Wikisource: CC BY-SA / public domain.
 
-### Media (optional — Phase 3 decision)
+### No bulk video
 
-| Item | Size | License |
-|---|---|---|
-| TED-Ed | 6.4 GB N | CC BY-NC-ND |
-| TED conference talks | 18.1 GB N | CC BY-NC-ND |
-| LibriVox audiobooks | varies, large | Public domain |
+The library is text and pictures. We don't host video collections: no TED
+(6–18 GB each), no YouTube channel archives such as NOMAD's prepper series
+(~9.5 GB N) or Learning Self-Reliance (~3.8 GB N, appears to be a video
+channel). Images inside ZIMs (Wikipedia maxi, iFixit) are kept. Audiobooks
+(LibriVox) aren't planned either; revisit only if wanted.
 
 ### Maps (Phase 5)
 
@@ -119,8 +119,9 @@ terms apply to their packaging. Wikisource: CC BY-SA / public domain.
 ### Learning platform (Phase 5 decision)
 
 Kolibri (MIT) with channels such as Khan Academy (CC BY-NC-SA), CK-12
-(CC BY-NC) and PhET (CC BY). App ~1 GB; channels from 100 MB to hundreds of GB
-with video.
+(CC BY-NC) and PhET (CC BY). App ~1 GB; channels range from 100 MB to
+hundreds of GB, mostly video. Given the no-bulk-video rule, only text or
+interactive channels (e.g. PhET simulations) would fit, if Kolibri is added at all.
 
 ## Example installs
 
@@ -128,14 +129,14 @@ with video.
 |---|---|---|
 | Lifeboat (portable) | Core Essential + Practical Essential + Technical Essential + one map region | ~5–10 GB |
 | Home default (recommended) | Core Comprehensive, Learning Standard, Practical Standard, Technical Standard, Books Standard | ~165 GB |
-| Everything | All packs Comprehensive + media + US maps | ~330 GB |
+| Everything | All packs Comprehensive + US maps | ~300 GB + wikiHow/Appropedia |
 
 ## License handling
 
 - Every manifest item records its license and an NC (non-commercial) flag.
 - Wikimedia content requires **attribution and share-alike**: the article view
   and exported documents show the source and license.
-- NC items (LibreTexts, Khan Academy, CK-12, TED) are fine for home use. The
+- NC items (LibreTexts, wikiHow, Khan Academy, CK-12) are fine for home use. The
   catalog makes it possible to build an install without them.
 - `LICENSES-CONTENT.md` is generated from the catalog in Phase 3.
 - Pack lists seeded from NOMAD's catalog are credited to Project NOMAD

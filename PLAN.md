@@ -85,7 +85,7 @@ citations, and saves results to Nextcloud.
 - [ ] **Decide:** How tools write into Nextcloud: WebDAV with an app password for a dedicated user (recommended), or a mounted folder? Which folder?
 - [ ] **Decide:** Export formats: `.md`, `.docx`, or both?
 - [ ] **Decide:** Citation style: inline links, footnotes, or APA/MLA?
-- [ ] **Decide:** Keep Vane after this phase? Recommendation: drop it if Open WebUI's web search plus Phase 4's STORM cover its job (one tool per job).
+- [ ] **Decide:** Keep Vane? Owner's experience: sometimes brilliant, sometimes frustrating. Settle it with the bake-off step below, then keep one web-answer tool (one tool per job). Vane is not used as a STORM source either way.
 
 ### Steps
 - [ ] `tools/wiki_search.py`: kiwix `/search` (XML/RSS) → titles, snippets, links. Searches the packs that are installed. Valves: `KIWIX_URL`, default ZIMs, `pageLength`.
@@ -95,6 +95,7 @@ citations, and saves results to Nextcloud.
 - [ ] `tools/save_document.py`: answer or chat → `.md`/`.docx` with a Sources section → Nextcloud folder; returns the link that opens it in Euro-Office.
 - [ ] Research preset in Open WebUI, named after `PRODUCT_NAME`: library first, web second, always cite, say "not found" instead of guessing. JSON exported to `presets/`.
 - [ ] Tests for each tool (pytest; kiwix against the Dev set; SearXNG and Nextcloud mocked).
+- [ ] Vane bake-off: the same 10–15 real questions (mix of factual, how-to, current events) in Vane and in the Open WebUI research preset with web search on. Score each answer for correctness, citation quality, speed and "frustration" (wrong focus, ignored sources, refusals). Record results in `docs/evaluations/vane.md`; drop whichever loses unless it clearly wins at something.
 - [ ] Fill the Tools table in ARCHITECTURE.md.
 
 **Done when:** with the WAN unplugged, a question gets an answer citing library articles; with it connected, web sources are added and labelled; "save this" produces a file that opens in Euro-Office from Nextcloud.
@@ -110,7 +111,7 @@ can be rebuilt from the catalog alone. Pack contents and sizes: [docs/CONTENT.md
 ### Decisions
 - [ ] **Decide:** Which packs and tiers to install first (disk is not a constraint). Recommendation: the "Home default" profile in docs/CONTENT.md (~165 GB): Core Comprehensive, everything else Standard.
 - [ ] **Decide:** Languages: English only?
-- [ ] **Decide:** Media: include video (TED, ~6–18 GB per collection) and audiobooks, or text only for now?
+- [x] Media: **no bulk video** (no TED, no YouTube channel archives); text and pictures only. Audiobooks not planned.
 - [ ] **Decide:** Non-commercial (NC) content (LibreTexts, Khan Academy, CK-12): include for home use? Assumed yes, flagged in the catalog.
 - [ ] **Decide:** Update cadence (monthly / quarterly), and keep one previous version for rollback?
 
@@ -156,8 +157,8 @@ supplementary readings. Both draw on the library first and the web when online.
 
 ### Decisions
 - [ ] **Decide:** Map coverage: your region in detail, the US (~20 GB via NOMAD's regional PMTiles), or the world at low zoom?
-- [ ] **Decide:** Portable "lifeboat" copy (Core + Practical Essential + maps on a USB SSD or laptop that runs without the homelab)? Yes/no.
-- [ ] **Decide:** Kolibri (Khan Academy courses with progress tracking): add as a module, or do Learn + textbooks cover it?
+- [ ] **Decide:** Portable "lifeboat" copy (Core + Practical Essential, i.e. basics/DIY/health + maps on a USB SSD or laptop that runs without the homelab)? Yes/no.
+- [ ] **Decide:** Kolibri: add it (text/interactive channels only, e.g. PhET, given no bulk video), or do Learn + textbooks cover it? Recommendation: skip unless progress tracking is wanted.
 
 ### Steps
 - [ ] Maps module: PMTiles served locally + MapLibre viewer; place search; geotagged articles via kiwix's geo search (`latitude`/`longitude`/`distance`).

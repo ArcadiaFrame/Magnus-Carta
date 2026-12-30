@@ -17,7 +17,7 @@ in `docs/VISION.md`. The user-facing product name is **still to be chosen**
 Running now (Phase 1 config):
 - **kiwix-serve** — offline Wikipedia and other ZIM files, full-text search
 - **SearXNG** — private metasearch (JSON output enabled)
-- **Vane** (formerly Perplexica) — AI web search; may be dropped after Phase 2
+- **Vane** (formerly Perplexica) — AI web search; kept or dropped by a Phase 2 bake-off
 - **Open WebUI** — local AI chat, with our tools
 - **Ollama** — *external*, already running on DS9; not in our compose file
 - **Euro-Office Document Server** — *external*, upstream image running with the
@@ -35,6 +35,7 @@ README.md                 short overview
 docs/ARCHITECTURE.md      services, diagram, integrations, pinned versions, tools
 docs/VISION.md            the why: three ideas, principles, modules
 docs/CONTENT.md           packs × tiers, sources, licenses, disk sizes
+docs/evaluations/         side-by-side tool tests (e.g. Vane bake-off, Phase 2)
 docs/OPERATIONS.md        add/remove/swap/update services, content, models, health, backups
 stack/docker-compose.yml  the stack
 stack/.env.example        every variable (copy to stack/.env, git-ignored)
@@ -136,5 +137,6 @@ stack/data/               runtime data — git-ignored
 | 2026-12-30 | **Borrow from NOMAD, don't run it.** Keep one compose file; add NOMAD-style modules ourselves; seed pack manifests from NOMAD's curated lists (Apache-2.0, credited; name/logo not used) | NOMAD's Command Center manages Docker itself via docker.sock, uses `:latest` images and duplicates Open WebUI |
 | 2026-12-30 | Content as **packs × tiers** (Essential / Standard / Comprehensive) replaces K-12/Undergraduate/Full editions | Adaptive like NOMAD; audiences map onto packs |
 | 2026-12-30 | Openly licensed / public-domain content only; no shadow libraries (rule 11) | Legal and durable library |
-| 2026-12-30 | NOMAD's YouTube prepper video collections are not in the Practical tiers (optional Media only) | Video, single-creator views, per-creator licenses |
+| 2026-12-30 | **No bulk video.** No TED, no YouTube channel archives (NOMAD's prepper series, Learning Self-Reliance); images inside ZIMs stay; audiobooks not planned. Practical pack refocused on **back to basics, DIY and skills** (repair, how-to, food and growing, low-tech, basic health); military-science books dropped | Owner: likes basics/DIY/skills, sees no point hosting lots of video |
 | 2026-12-30 | **Learn layer:** STORM / Co-STORM (Stanford OVAL, MIT) for topic wikis, with a kiwix retriever we write plus STORM's built-in SearXNG retriever, on Ollama (DS9). Owner's course builder integrated as its own module | Owner's direction; STORM ships an Ollama + SearXNG example |
+| 2026-12-30 | **Vane is not a STORM source.** STORM uses kiwix (our retriever) and SearXNG (built in). Keep-or-drop Vane is decided by a Phase 2 bake-off against the Open WebUI research preset | Vane's API returns an AI-written answer; as a source it would break STORM's citations, and its raw sources mostly repeat SearXNG at extra LLM cost. Owner finds Vane inconsistent |
