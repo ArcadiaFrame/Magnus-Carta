@@ -84,10 +84,11 @@ builder, STORM and the desktop app all use the same tools.
 
 ### Decisions
 - [x] Document path: saved files go to a **Nextcloud folder** and open in Euro-Office from Nextcloud.
-- [ ] **Decide:** Tools as one MCP server shared by every client (recommended; Open WebUI v0.11.4 already connects to MCP servers), or Open WebUI-only Python tools?
-- [ ] **Decide:** How tools write into Nextcloud: WebDAV with an app password for a dedicated user (recommended), or a mounted folder? Which folder?
-- [ ] **Decide:** Export formats: `.md`, `.docx`, or both?
-- [ ] **Decide:** Citation style: inline links, footnotes, or APA/MLA?
+- [x] Tools are **one MCP server** (`mcp/library/`) shared by every client; Open WebUI v0.11.4 already connects to MCP servers.
+- [x] Nextcloud writes: **WebDAV with an app password** for a dedicated Nextcloud user.
+- [ ] **Decide:** Name of that Nextcloud user and the target folder (suggested: user `library-bot`, folder `Research/`, shared with you).
+- [x] Export formats: **both** `.md` (plain-text source the library can re-index) and `.docx` (opens in Euro-Office and quill-office).
+- [x] Citation style: **numbered** `[1]` markers in the text plus a **Sources** list (title, link, library or web, license). Same in chat answers and saved documents.
 - [ ] **Decide:** Keep Vane? Owner's experience: sometimes brilliant, sometimes frustrating. Settle it with the bake-off step below, then keep one web-answer tool (one tool per job). Vane is not used as a STORM source either way.
 
 ### Steps
@@ -95,7 +96,7 @@ builder, STORM and the desktop app all use the same tools.
   - `wiki_search`: kiwix `/search` (XML/RSS) → titles, snippets, links over the installed packs. Settings: `KIWIX_URL`, default ZIMs, `pageLength`.
   - `wiki_article`: kiwix `/raw/<ZIM name>/content/<path>` → clean Markdown (no navboxes or reference lists), cut to a token budget, with source + license line.
   - `web_search`: SearXNG JSON, used only after the library and only when online.
-  - `save_document`: answer or chat → `.md`/`.docx` with a Sources section → Nextcloud folder; returns the link that opens it in Euro-Office.
+  - `save_document`: answer or chat → `.md` + `.docx` with numbered citations and a Sources section → Nextcloud folder over WebDAV; returns the link that opens it in Euro-Office.
 - [ ] Online/offline awareness: the server reports whether the web is reachable, and answers say which sources they used.
 - [ ] Register the library MCP in Open WebUI (Admin → MCP connection); turn off Open WebUI's built-in web search if `web_search` replaces it (one tool per job).
 - [ ] Research preset in Open WebUI, named after `PRODUCT_NAME`: library first, web second, always cite, say "not found" instead of guessing. JSON exported to `presets/`.
