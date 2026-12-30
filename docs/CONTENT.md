@@ -53,11 +53,12 @@ Wikipedia for Schools (~4 GB). License: CC BY-SA 4.0 (Wikimedia).
 | Tier | Contents | Size |
 |---|---|---|
 | Essential | `wikibooks_en_all_nopic` | 3.4 GB N |
-| Standard | + `wikiversity_en_all_maxi`; LibreTexts math, physics, chemistry, biology | + 7.8 GB N |
-| Comprehensive | `wikibooks_en_all_maxi` (replaces nopic); LibreTexts humanities, geology, engineering, business; OpenStax catalog | + 11.4 GB N + OpenStax ~5–15 GB |
+| Standard | + `wikiversity_en_all_maxi` | under +7.8 GB N (NOMAD's figure includes LibreTexts) |
+| Comprehensive | `wikibooks_en_all_maxi` (replaces nopic); OpenStax catalog (CC BY titles only) | under +11.4 GB N + OpenStax ~5–15 GB |
 
-Licenses: Wikibooks/Wikiversity CC BY-SA. LibreTexts mostly **CC BY-NC-SA**
-(varies per page). OpenStax mostly CC BY 4.0, a few titles CC BY-NC-SA.
+Licenses: Wikibooks/Wikiversity CC BY-SA. OpenStax mostly CC BY 4.0; its few
+CC BY-NC-SA titles are skipped. LibreTexts (mostly CC BY-NC-SA) is left out
+under the fully-open rule below.
 OpenStax isn't on Kiwix: Phase 3 converts its PDFs with Docling and packs them into a ZIM (or keeps PDFs only). These are
 also the inputs for the course builder (Phase 4).
 
@@ -71,13 +72,13 @@ column is one tier.
 | Area | Essential | Standard | Comprehensive |
 |---|---|---|---|
 | Repair & DIY | Woodworking, Mechanics Stack Exchange — 0.4 GB N | + DIY Stack Exchange — +1.9 GB N | + iFixit repair guides — +3.3 GB N |
-| Skills & how-to | Wikibooks how-to shelves (in Learning) | + wikiHow (CC BY-NC-SA) — size TBD | + Appropedia (appropriate technology, CC BY-SA) — size TBD |
+| Skills & how-to | Wikibooks how-to shelves (in Learning) | + Appropedia (appropriate technology, CC BY-SA) — size TBD | + more Wikibooks/Wikiversity how-to and trade courses (in Learning) |
 | Food & growing | Two cookbook sites — 0.05 GB N | + Gardening, Cooking Stack Exchange — +1.2 GB N | + Gutenberg agriculture class (LCC S: farming, gardening, animal husbandry) — +4.3 GB N |
 | Basics & low-tech | Water, food preparation, knots guides — 0.15 GB N | + ready.gov (US disaster planning), Outdoors and Ham Radio Stack Exchange — +2.6 GB N | + post-disaster guide, Hundred Rabbits (low-tech living), CD3WD appropriate-technology library — +1.4 GB N |
-| Health | CDC travel health, NHS medicines, field-medicine guides — 0.3 GB N | + MedlinePlus, openFDA drug labels — +3.4 GB N | + `wikipedia_en_medicine_maxi`, LibreTexts medicine, LibrePathology — +2.9 GB N |
+| Health | CDC travel health, NHS medicines, field-medicine guides — 0.3 GB N | + MedlinePlus, openFDA drug labels — +3.4 GB N | + `wikipedia_en_medicine_maxi`, LibrePathology (license to check) — +2.9 GB N |
 
-wikiHow and Appropedia aren't in NOMAD's catalog: confirm their Kiwix names
-and sizes in Phase 3. **Health content is reference, not medical advice;** the
+Appropedia isn't in NOMAD's catalog: confirm its Kiwix name and size in
+Phase 3. wikiHow is left out (non-commercial license). **Health content is reference, not medical advice;** the
 Ask preset must say so when answering health questions. Licenses vary per
 source (government works, CC BY-SA for Stack Exchange, various for guides):
 recorded per item in the manifest.
@@ -118,8 +119,8 @@ channel). Images inside ZIMs (Wikipedia maxi, iFixit) are kept. Audiobooks
 
 ### Learning platform (Phase 5 decision)
 
-Kolibri (MIT) with channels such as Khan Academy (CC BY-NC-SA), CK-12
-(CC BY-NC) and PhET (CC BY). App ~1 GB; channels range from 100 MB to
+Kolibri (MIT) with channels such as PhET (CC BY); Khan Academy (CC BY-NC-SA)
+and CK-12 (CC BY-NC) are excluded by the fully-open rule. App ~1 GB; channels range from 100 MB to
 hundreds of GB, mostly video. Given the no-bulk-video rule, only text or
 interactive channels (e.g. PhET simulations) would fit, if Kolibri is added at all.
 
@@ -128,16 +129,18 @@ interactive channels (e.g. PhET simulations) would fit, if Kolibri is added at a
 | Profile | Packs × tiers | Approx. disk |
 |---|---|---|
 | Lifeboat (portable) | Core Essential + Practical Essential + Technical Essential + one map region | ~5–10 GB |
-| Home default (recommended) | Core Comprehensive, Learning Standard, Practical Standard, Technical Standard, Books Standard | ~165 GB |
-| Everything | All packs Comprehensive + US maps | ~300 GB + wikiHow/Appropedia |
+| Home default (**chosen**) | Core Comprehensive, Learning Standard, Practical Standard, Technical Standard, Books Standard; English; no NC items | ~155–165 GB |
+| Everything | All packs Comprehensive + US maps | ~290 GB + Appropedia |
 
 ## License handling
 
 - Every manifest item records its license and an NC (non-commercial) flag.
 - Wikimedia content requires **attribution and share-alike**: the article view
   and exported documents show the source and license.
-- NC items (LibreTexts, wikiHow, Khan Academy, CK-12) are fine for home use. The
-  catalog makes it possible to build an install without them.
+- **Fully open only (owner's call):** no non-commercial (NC) or no-derivatives
+  content, so LibreTexts, wikiHow, Khan Academy, CK-12 and OpenStax's NC titles
+  are out. The manifest's NC flag makes the fetch script refuse such items.
+- **English only** for now.
 - `LICENSES-CONTENT.md` is generated from the catalog in Phase 3.
 - Pack lists seeded from NOMAD's catalog are credited to Project NOMAD
   (Apache-2.0); NOMAD's name and logo are not used.

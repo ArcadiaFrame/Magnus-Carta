@@ -115,16 +115,16 @@ NOMAD-style adaptivity with Library-of-Alexandria care: content comes in packs
 can be rebuilt from the catalog alone. Pack contents and sizes: [docs/CONTENT.md](docs/CONTENT.md).
 
 ### Decisions
-- [ ] **Decide:** Which packs and tiers to install first (disk is not a constraint). Recommendation: the "Home default" profile in docs/CONTENT.md (~165 GB): Core Comprehensive, everything else Standard.
-- [ ] **Decide:** Languages: English only?
+- [x] First install: the **Home default** profile (~155–165 GB): Core Comprehensive, everything else Standard.
+- [x] Languages: **English only**.
 - [x] Media: **no bulk video** (no TED, no YouTube channel archives); text and pictures only. Audiobooks not planned.
-- [ ] **Decide:** Non-commercial (NC) content (LibreTexts, Khan Academy, CK-12): include for home use? Assumed yes, flagged in the catalog.
-- [ ] **Decide:** Update cadence (monthly / quarterly), and keep one previous version for rollback?
+- [x] **Fully open content only:** no NC/ND items (drops LibreTexts, wikiHow, Khan Academy, CK-12, OpenStax NC titles). The fetch script refuses items flagged NC.
+- [x] Updates are **manual only**: nothing downloads until the owner runs `update`. It shows what is newer and the disk needed, keeps the previous version until the new one passes checksum and health check, then removes it.
 
 ### Steps
 - [ ] `content/manifests/<pack>.yaml`: per item: ZIM/book id, tier, source URL pattern, license, NC flag, expected size. Seeded from NOMAD's curated lists (Apache-2.0, attributed).
 - [ ] `scripts/content/fetch.py`: install a pack/tier: resolve the newest release from the Kiwix catalog, show the disk estimate, resumable download, sha256 verify, atomic swap, restart kiwix. Replaces `fetch-dev-set.sh`.
-- [ ] `scripts/content/update.py`: find newer releases, download, swap, prune; runs on a schedule only when online.
+- [ ] `scripts/content/update.py`: run by hand; lists newer releases and disk needed, downloads after confirmation, verifies, swaps, then prunes the old version.
 - [ ] Catalog: `content/catalog.json` generated from what is installed (source, version, checksum, license, date) plus `LICENSES-CONTENT.md`.
 - [ ] Mirror the library and catalog to Empok Nor; prove a rebuild from the catalog alone.
 - [ ] Textbooks not on Kiwix (OpenStax): PDF → Markdown with **Docling** (MIT; already used by the course builder) → packed into a ZIM, so kiwix searches them and the course builder and STORM can cite them. **Decide** if PDF-only is enough instead.

@@ -64,6 +64,6 @@ a side-by-side test on real questions. It is not a STORM source.
 - WAN unplugged: look up an article, ask a question and get a cited answer,
   read a book, open a map, generate a topic wiki from offline sources.
 - WAN connected: the same, plus fresh web sources, and the library updates
-  itself on a schedule.
+  itself when you run the update.
 - A new topic of interest becomes a cited wiki article, then a course with
   readings, saved where the desktop app and Nextcloud can open it.
