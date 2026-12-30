@@ -20,6 +20,8 @@ Running now (Phase 1 config):
 - **Vane** (formerly Perplexica) — AI web search; kept or dropped by a Phase 2 bake-off
 - **Open WebUI** — local AI chat, with our tools
 - **Ollama** — *external*, already running on DS9; not in our compose file
+- **Canvas LMS** — *external*, self-hosted on the homelab as its own
+  deployment; operated by the owner's course builder (Phase 4)
 - **Euro-Office Document Server** — *external*, upstream image running with the
   owner's Nextcloud; we only connect to it. The desktop office suite is the
   owner's fork **quill-office** (`github.com/____/quill-office`), also external
@@ -67,8 +69,8 @@ stack/data/               runtime data — git-ignored
 7. **Verify against current upstream docs**, not memory, for image names,
    ports, env vars and APIs. Note the check date.
 8. **External services stay external.** Euro-Office (with the owner's
-   Nextcloud) and Ollama (on DS9) are connected by URL/secret only; never
-   vendor, build, modify or add them to our compose file.
+   Nextcloud), Ollama (on DS9) and Canvas LMS are connected by URL/secret
+   only; never vendor, build, modify or add them to our compose file.
 9. **No Microsoft names or assets in anything user-facing.** "encarta-stack"
    is an internal codename only. UI text, presets, SearXNG instance name,
    installer, icons, sounds and fonts must not use "Encarta", "Windows",
@@ -108,7 +110,8 @@ stack/data/               runtime data — git-ignored
 - Nothing has run on the service host. Next: owner fills `stack/.env`
   (host IP, DS9 URL, secrets) and runs the remaining Phase 1 steps in PLAN.md.
 - Open placeholders: product name (`PRODUCT_NAME`), service host name/IP,
-  DS9 address, quill-office GitHub owner, course builder repo name.
+  DS9 address, quill-office GitHub owner, course builder repo name,
+  Canvas URL.
 - PR ArcadiaFrame/Magnus-Carta#1 (this work → `main`) is open, not merged.
 
 ## Decisions log
@@ -141,3 +144,4 @@ stack/data/               runtime data — git-ignored
 | 2026-12-30 | **Learn layer:** STORM / Co-STORM (Stanford OVAL, MIT) for topic wikis, with a kiwix retriever we write plus STORM's built-in SearXNG retriever, on Ollama (DS9). Owner's course builder integrated as its own module | Owner's direction; STORM ships an Ollama + SearXNG example |
 | 2026-12-30 | **Vane is not a STORM source.** STORM uses kiwix (our retriever) and SearXNG (built in). Keep-or-drop Vane is decided by a Phase 2 bake-off against the Open WebUI research preset | Vane's API returns an AI-written answer; as a source it would break STORM's citations, and its raw sources mostly repeat SearXNG at extra LLM cost. Owner finds Vane inconsistent |
 | 2026-12-30 | **Course builder** (owner's own project, separate repo): MCP- and API-driven, calls an LLM, uses Docling for documents, operates Canvas LMS and other services. Integrated by connecting it to our library MCP; its code is not vendored here | Owner's description |
+| 2026-12-30 | **Canvas LMS is self-hosted on the homelab**, as its own deployment (external to our compose, like Nextcloud). Course export into the library becomes optional | Owner's call; on the LAN, courses keep working with the WAN down |

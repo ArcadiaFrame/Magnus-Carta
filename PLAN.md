@@ -144,7 +144,8 @@ supplementary readings. Both draw on the library first and the web when online.
 - [x] Course builder (owner's project): an MCP- and API-driven app that calls an LLM, uses **Docling** to read textbooks and documents, and operates **Canvas LMS** and other connected services.
 - [ ] **Decide:** Course builder repo name, and where it runs (service host container, DS9, a desktop)?
 - [ ] **Decide:** Which LLM it uses here: Ollama on DS9 through its OpenAI-compatible `/v1` API, a cloud model when online, or either per job?
-- [ ] **Decide:** Canvas: self-hosted on the homelab (Canvas LMS is AGPL-3.0 but heavy to run) or an external/school instance (online only)? Offline fallback: also export each course (Markdown, or IMS Common Cartridge) into My Wiki / the library so it can be read without Canvas.
+- [x] Canvas: **self-hosted on the homelab**, as its own deployment (like Nextcloud), not in our compose file. Courses therefore work on the LAN with the WAN down.
+- [ ] **Decide:** Canvas's LAN URL, and whether it is already running or still to be set up (its own project either way).
 - [ ] **Decide:** Model power for long jobs. STORM makes many LLM calls; on DS9's T1000 (4 GB VRAM) a 9B model runs partly on CPU and an article may take a long time. Options: accept slow overnight jobs, use a smaller model for drafting steps, add GPU later, or allow a cloud LLM for these jobs only, when online (opt-in).
 - [ ] **Decide:** Where topic wikis live: Markdown in Nextcloud, a wiki app, or packed into a ZIM so kiwix serves and searches them next to Wikipedia (recommended: Markdown as the source, plus a nightly ZIM).
 - [ ] **Decide:** STORM (one-shot article) only, or also Co-STORM (you steer the research live)?
@@ -155,7 +156,7 @@ supplementary readings. Both draw on the library first and the web when online.
 - [ ] Job runner: request a topic → queued job → article with citations saved as Markdown (+ the source list) to "My Wiki".
 - [ ] "My Wiki" served and searchable (per the decision above).
 - [ ] Course builder connects to the **library MCP** (Phase 2) as one more MCP server: supplementary readings come from the library (kiwix, textbooks) first, then the web, with citations. Its code stays in its own repo; this repo adds only config and docs.
-- [ ] Course export into the library (per the Canvas decision) so finished courses work offline.
+- [ ] Optional: also export finished courses (Markdown or IMS Common Cartridge) into the library, so their text is searchable by the library MCP and STORM and survives if Canvas is down. Not required for offline use, since Canvas is on the LAN.
 - [ ] Ask can hand off: "write me a wiki page on this" / "make this a course".
 - [ ] Tests: KiwixRM against the Dev set; a short STORM run end to end with a small model.
 
