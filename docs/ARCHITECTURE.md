@@ -35,6 +35,7 @@ open-webui/open-webui, ollama/ollama, ItzCrazyKns/Vane).
 | Ollama | DS9 | `OLLAMA_BASE_URL` (port 11434) | MIT | Must listen on LAN (`OLLAMA_HOST=0.0.0.0:11434`). Starter model `qwen3.5:9b` |
 | Euro-Office Document Server | With the owner's Nextcloud | `EUROOFFICE_URL`, `EUROOFFICE_JWT_SECRET` | AGPL-3.0 (ONLYOFFICE-derived) | **Upstream Euro-Office image** for now. Later, possibly a quill-office Document Server build (see below) |
 | Nextcloud | Owner's Nextcloud host | TBD (Phase 2) | AGPL-3.0 | Phase 2 document path: exports saved to a Nextcloud folder, opened in Euro-Office from there |
+| Canvas LMS | TBD: homelab or external instance (Phase 4 decision) | TBD | AGPL-3.0 (Instructure) | Operated by the course builder, not by this stack |
 
 ### Office suite
 
@@ -56,7 +57,9 @@ Added one per commit in their phase; licenses checked before adding. See
 |---|---|---|---|---|---|
 | Library scripts + catalog | 3 | Our scripts (`scripts/content/`) | ours | kiwix, Kiwix OPDS catalog, Empok Nor | Packs × tiers, sha256, catalog, NAS mirror |
 | Learn: topic wikis | 4 | STORM / Co-STORM (`knowledge-storm`, Stanford OVAL) | MIT | Ollama (DS9), kiwix via our `KiwixRM`, SearXNG via STORM's `SearXNG` retriever | Upstream example: `examples/storm_examples/run_storm_wiki_ollama_with_searxng.py`. Many LLM calls per article |
-| Learn: courses | 4 | Owner's course builder (repo TBD) | owner's | kiwix, textbooks, SearXNG, Ollama | Integrated as its own module, code unchanged where possible |
+| Library MCP server | 2 | Ours (`mcp/library/`, Python, streamable HTTP) | ours | kiwix, SearXNG, Nextcloud | One set of research tools (`wiki_search`, `wiki_article`, `web_search`, `save_document`) for every client: Open WebUI (MCP connection; supported in pinned v0.11.4), course builder, STORM, desktop app |
+| Learn: courses | 4 | Owner's course builder (own repo, name TBD) | owner's | library MCP, LLM API (Ollama `/v1` on DS9 or cloud), Docling, Canvas LMS | MCP- and API-driven; this repo adds config only |
+| Textbook conversion | 3 | Docling | MIT | — | OpenStax PDFs → Markdown → ZIM |
 | My Wiki | 4 | Markdown source + nightly ZIM served by kiwix (proposed) | ours | kiwix, Nextcloud | Decide in Phase 4 |
 | Atlas | 5 | Protomaps PMTiles + MapLibre GL JS | BSD-3 (MapLibre), BSD (Protomaps tools); OSM data ODbL | kiwix geo search | Map coverage decided in Phase 5 |
 | Kolibri (optional) | 5 | `learningequality/kolibri` | MIT | — | Only if Learn + textbooks don't cover it |
@@ -103,10 +106,10 @@ There is no vector index of ZIM content.
 | Open WebUI | SearXNG | Built-in web search, JSON | `ENABLE_WEB_SEARCH=true`, `WEB_SEARCH_ENGINE=searxng`, `SEARXNG_QUERY_URL=http://searxng:8080/search?q=<query>` (persistent config: first start only) |
 | Vane | SearXNG | JSON search | `SEARXNG_API_URL=http://searxng:8080` |
 | Vane | Ollama (DS9) | Ollama API; models picked in Vane's first-run setup | `OLLAMA_BASE_URL` |
-| Tool `wiki_search` (Phase 2) | kiwix | `GET /search?books.name=<ZIM name>&pattern=<q>&format=xml&pageLength=<n>` → RSS `<item>`s (title, link, description snippet, book, wordCount). `pageLength` ≤ 140; multi-ZIM search must be one language. ZIM name = filename without `.zim`, **not** the catalog `<name>` (book name) | `KIWIX_URL=http://kiwix:8080` |
-| Tool `wiki_article` (Phase 2) | kiwix | `GET /raw/<ZIM name>/content/<path>` (public API, unprocessed) | same |
-| Tool `web_search` (Phase 2, if needed) | SearXNG | `GET /search?q=<q>&format=json` | `SEARXNG_URL=http://searxng:8080` |
-| Tool `save_document` (Phase 2) | Nextcloud | Save `.md`/`.docx` to a Nextcloud folder (method — WebDAV vs. mounted folder — is a Phase 2 Decide item) | TBD |
+| Library MCP `wiki_search` (Phase 2) | kiwix | `GET /search?books.name=<ZIM name>&pattern=<q>&format=xml&pageLength=<n>` → RSS `<item>`s (title, link, description snippet, book, wordCount). `pageLength` ≤ 140; multi-ZIM search must be one language. ZIM name = filename without `.zim`, **not** the catalog `<name>` (book name) | `KIWIX_URL=http://kiwix:8080` |
+| Library MCP `wiki_article` (Phase 2) | kiwix | `GET /raw/<ZIM name>/content/<path>` (public API, unprocessed) | same |
+| Library MCP `web_search` (Phase 2) | SearXNG | `GET /search?q=<q>&format=json` | `SEARXNG_URL=http://searxng:8080` |
+| Library MCP `save_document` (Phase 2) | Nextcloud | Save `.md`/`.docx` to a Nextcloud folder (method — WebDAV vs. mounted folder — is a Phase 2 Decide item) | TBD |
 | Nextcloud | Euro-Office | Nextcloud's office integration (owner-managed) | `EUROOFFICE_URL`, `EUROOFFICE_JWT_SECRET` |
 | Nginx Proxy Manager | all published ports | HTTP proxy with internal hostnames | `BIND_ADDR`, ports; `SEARXNG_BASE_URL`, `OPEN_WEBUI_PUBLIC_URL` |
 | `scripts/healthcheck.sh` | everything above | HTTP checks | `stack/.env` |

@@ -58,7 +58,7 @@ Wikipedia for Schools (~4 GB). License: CC BY-SA 4.0 (Wikimedia).
 
 Licenses: Wikibooks/Wikiversity CC BY-SA. LibreTexts mostly **CC BY-NC-SA**
 (varies per page). OpenStax mostly CC BY 4.0, a few titles CC BY-NC-SA.
-OpenStax isn't on Kiwix: Phase 3 decides PDF vs. converting to ZIM. These are
+OpenStax isn't on Kiwix: Phase 3 converts its PDFs with Docling and packs them into a ZIM (or keeps PDFs only). These are
 also the inputs for the course builder (Phase 4).
 
 ### Practical — back to basics, DIY and skills

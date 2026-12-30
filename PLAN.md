@@ -78,23 +78,28 @@ online better; core first; no BS; grounded AI; adaptive; legal and durable.
 ## Phase 2 — Ask: grounded answers, offline first
 
 Open WebUI answers from the library first and the web second, always with
-citations, and saves results to Nextcloud.
+citations, and saves results to Nextcloud. The research tools are built
+**once, as one MCP server** (the "library MCP"), so Open WebUI, the course
+builder, STORM and the desktop app all use the same tools.
 
 ### Decisions
 - [x] Document path: saved files go to a **Nextcloud folder** and open in Euro-Office from Nextcloud.
+- [ ] **Decide:** Tools as one MCP server shared by every client (recommended; Open WebUI v0.11.4 already connects to MCP servers), or Open WebUI-only Python tools?
 - [ ] **Decide:** How tools write into Nextcloud: WebDAV with an app password for a dedicated user (recommended), or a mounted folder? Which folder?
 - [ ] **Decide:** Export formats: `.md`, `.docx`, or both?
 - [ ] **Decide:** Citation style: inline links, footnotes, or APA/MLA?
 - [ ] **Decide:** Keep Vane? Owner's experience: sometimes brilliant, sometimes frustrating. Settle it with the bake-off step below, then keep one web-answer tool (one tool per job). Vane is not used as a STORM source either way.
 
 ### Steps
-- [ ] `tools/wiki_search.py`: kiwix `/search` (XML/RSS) → titles, snippets, links. Searches the packs that are installed. Valves: `KIWIX_URL`, default ZIMs, `pageLength`.
-- [ ] `tools/wiki_article.py`: kiwix `/raw/<ZIM name>/content/<path>` → clean Markdown (no navboxes or reference lists), cut to a token budget, with source + license line.
-- [ ] `tools/web_search.py`: SearXNG JSON, used only after the library, and only when online; or rely on the built-in web search.
-- [ ] Online/offline awareness: tools detect whether the web is reachable and the answer says which sources it used.
-- [ ] `tools/save_document.py`: answer or chat → `.md`/`.docx` with a Sources section → Nextcloud folder; returns the link that opens it in Euro-Office.
+- [ ] `mcp/library/`: one MCP server (Python, streamable HTTP), added to compose as its own service, with these tools:
+  - `wiki_search`: kiwix `/search` (XML/RSS) → titles, snippets, links over the installed packs. Settings: `KIWIX_URL`, default ZIMs, `pageLength`.
+  - `wiki_article`: kiwix `/raw/<ZIM name>/content/<path>` → clean Markdown (no navboxes or reference lists), cut to a token budget, with source + license line.
+  - `web_search`: SearXNG JSON, used only after the library and only when online.
+  - `save_document`: answer or chat → `.md`/`.docx` with a Sources section → Nextcloud folder; returns the link that opens it in Euro-Office.
+- [ ] Online/offline awareness: the server reports whether the web is reachable, and answers say which sources they used.
+- [ ] Register the library MCP in Open WebUI (Admin → MCP connection); turn off Open WebUI's built-in web search if `web_search` replaces it (one tool per job).
 - [ ] Research preset in Open WebUI, named after `PRODUCT_NAME`: library first, web second, always cite, say "not found" instead of guessing. JSON exported to `presets/`.
-- [ ] Tests for each tool (pytest; kiwix against the Dev set; SearXNG and Nextcloud mocked).
+- [ ] Tests for each tool (pytest; kiwix against the Dev set; SearXNG and Nextcloud mocked), plus one MCP client round trip.
 - [ ] Vane bake-off: the same 10–15 real questions (mix of factual, how-to, current events) in Vane and in the Open WebUI research preset with web search on. Score each answer for correctness, citation quality, speed and "frustration" (wrong focus, ignored sources, refusals). Record results in `docs/evaluations/vane.md`; drop whichever loses unless it clearly wins at something.
 - [ ] Fill the Tools table in ARCHITECTURE.md.
 
@@ -121,6 +126,7 @@ can be rebuilt from the catalog alone. Pack contents and sizes: [docs/CONTENT.md
 - [ ] `scripts/content/update.py`: find newer releases, download, swap, prune; runs on a schedule only when online.
 - [ ] Catalog: `content/catalog.json` generated from what is installed (source, version, checksum, license, date) plus `LICENSES-CONTENT.md`.
 - [ ] Mirror the library and catalog to Empok Nor; prove a rebuild from the catalog alone.
+- [ ] Textbooks not on Kiwix (OpenStax): PDF → Markdown with **Docling** (MIT; already used by the course builder) → packed into a ZIM, so kiwix searches them and the course builder and STORM can cite them. **Decide** if PDF-only is enough instead.
 - [ ] Ebooks beyond ZIMs: **Decide** later whether Calibre-Web earns a place, or Gutenberg/Wikisource ZIMs are enough (no-BS check).
 - [ ] Update docs/CONTENT.md with measured sizes.
 
@@ -135,7 +141,10 @@ on any topic; the owner's course builder turns textbooks into courses with
 supplementary readings. Both draw on the library first and the web when online.
 
 ### Decisions
-- [ ] **Decide:** Course builder: repo, language, how it runs today (CLI, web app, API?) and its inputs/outputs, so it can be added as a module without rewriting it.
+- [x] Course builder (owner's project): an MCP- and API-driven app that calls an LLM, uses **Docling** to read textbooks and documents, and operates **Canvas LMS** and other connected services.
+- [ ] **Decide:** Course builder repo name, and where it runs (service host container, DS9, a desktop)?
+- [ ] **Decide:** Which LLM it uses here: Ollama on DS9 through its OpenAI-compatible `/v1` API, a cloud model when online, or either per job?
+- [ ] **Decide:** Canvas: self-hosted on the homelab (Canvas LMS is AGPL-3.0 but heavy to run) or an external/school instance (online only)? Offline fallback: also export each course (Markdown, or IMS Common Cartridge) into My Wiki / the library so it can be read without Canvas.
 - [ ] **Decide:** Model power for long jobs. STORM makes many LLM calls; on DS9's T1000 (4 GB VRAM) a 9B model runs partly on CPU and an article may take a long time. Options: accept slow overnight jobs, use a smaller model for drafting steps, add GPU later, or allow a cloud LLM for these jobs only, when online (opt-in).
 - [ ] **Decide:** Where topic wikis live: Markdown in Nextcloud, a wiki app, or packed into a ZIM so kiwix serves and searches them next to Wikipedia (recommended: Markdown as the source, plus a nightly ZIM).
 - [ ] **Decide:** STORM (one-shot article) only, or also Co-STORM (you steer the research live)?
@@ -145,7 +154,8 @@ supplementary readings. Both draw on the library first and the web when online.
 - [ ] `learn/storm` service: STORM (MIT, `knowledge-storm`) with Ollama on DS9; retrievers: kiwix always, SearXNG when online. Starting point: upstream example `run_storm_wiki_ollama_with_searxng.py`.
 - [ ] Job runner: request a topic → queued job → article with citations saved as Markdown (+ the source list) to "My Wiki".
 - [ ] "My Wiki" served and searchable (per the decision above).
-- [ ] Course builder integrated as its own module (unchanged code where possible); supplementary readings searched in the library (kiwix, textbooks) first, then the web.
+- [ ] Course builder connects to the **library MCP** (Phase 2) as one more MCP server: supplementary readings come from the library (kiwix, textbooks) first, then the web, with citations. Its code stays in its own repo; this repo adds only config and docs.
+- [ ] Course export into the library (per the Canvas decision) so finished courses work offline.
 - [ ] Ask can hand off: "write me a wiki page on this" / "make this a course".
 - [ ] Tests: KiwixRM against the Dev set; a short STORM run end to end with a small model.
 

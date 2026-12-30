@@ -40,11 +40,11 @@ docs/OPERATIONS.md        add/remove/swap/update services, content, models, heal
 stack/docker-compose.yml  the stack
 stack/.env.example        every variable (copy to stack/.env, git-ignored)
 stack/searxng/settings.yml
-tools/                    Open WebUI tools (Phase 2)
+mcp/library/              library MCP server: research tools for every client (Phase 2)
 presets/                  Open WebUI model presets (Phase 2)
 content/manifests/        pack manifests (Phase 3)
 scripts/                  fetch-dev-set.sh, healthcheck.sh; later content scripts
-learn/                    STORM retriever + jobs, course builder glue (Phase 4)
+learn/                    STORM retriever + jobs, course builder config (Phase 4)
 shell/                    Tauri Aero desktop app (Phase 6)
 stack/data/               runtime data — git-ignored
 ```
@@ -108,7 +108,7 @@ stack/data/               runtime data — git-ignored
 - Nothing has run on the service host. Next: owner fills `stack/.env`
   (host IP, DS9 URL, secrets) and runs the remaining Phase 1 steps in PLAN.md.
 - Open placeholders: product name (`PRODUCT_NAME`), service host name/IP,
-  DS9 address, quill-office GitHub owner, course builder repo.
+  DS9 address, quill-office GitHub owner, course builder repo name.
 - PR ArcadiaFrame/Magnus-Carta#1 (this work → `main`) is open, not merged.
 
 ## Decisions log
@@ -140,3 +140,4 @@ stack/data/               runtime data — git-ignored
 | 2026-12-30 | **No bulk video.** No TED, no YouTube channel archives (NOMAD's prepper series, Learning Self-Reliance); images inside ZIMs stay; audiobooks not planned. Practical pack refocused on **back to basics, DIY and skills** (repair, how-to, food and growing, low-tech, basic health); military-science books dropped | Owner: likes basics/DIY/skills, sees no point hosting lots of video |
 | 2026-12-30 | **Learn layer:** STORM / Co-STORM (Stanford OVAL, MIT) for topic wikis, with a kiwix retriever we write plus STORM's built-in SearXNG retriever, on Ollama (DS9). Owner's course builder integrated as its own module | Owner's direction; STORM ships an Ollama + SearXNG example |
 | 2026-12-30 | **Vane is not a STORM source.** STORM uses kiwix (our retriever) and SearXNG (built in). Keep-or-drop Vane is decided by a Phase 2 bake-off against the Open WebUI research preset | Vane's API returns an AI-written answer; as a source it would break STORM's citations, and its raw sources mostly repeat SearXNG at extra LLM cost. Owner finds Vane inconsistent |
+| 2026-12-30 | **Course builder** (owner's own project, separate repo): MCP- and API-driven, calls an LLM, uses Docling for documents, operates Canvas LMS and other services. Integrated by connecting it to our library MCP; its code is not vendored here | Owner's description |

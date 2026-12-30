@@ -17,8 +17,10 @@ Plus a **Learn** layer that turns the library into teaching:
   offline encyclopedia (and the web, when online) and writes a cited,
   Wikipedia-style article into your own wiki. Co-STORM lets you steer the
   research as it happens.
-- **Courses (owner's course builder):** build a course from a textbook and
-  attach supplementary readings found in the library and on the web.
+- **Courses (owner's course builder):** an MCP- and API-driven app that reads
+  textbooks with Docling, builds courses in Canvas LMS, and attaches
+  supplementary readings, found through our library MCP server (library
+  first, web when online).
 
 ## Principles
 
@@ -46,7 +48,7 @@ Plus a **Learn** layer that turns the library into teaching:
 |---|---|---|---|
 | **Reference** | Encyclopedia, dictionary, practical references | kiwix-serve | Phase 1 (configured) |
 | **Search** | Private web search for people and AI | SearXNG | Phase 1 (configured) |
-| **Ask** | Chat with citations from the library, then the web | Open WebUI + our tools; Ollama on DS9 | Phase 1 runs it, Phase 2 grounds it |
+| **Ask** | Chat with citations from the library, then the web | Open WebUI + our library MCP server; Ollama on DS9 | Phase 1 runs it, Phase 2 grounds it |
 | **Library** | Content packs, catalog, updates, NAS mirror | Scripts + manifests; kiwix-serve | Phase 3 |
 | **Learn** | Topic wikis and courses | STORM / Co-STORM; owner's course builder | Phase 4 |
 | **Atlas** | Offline maps with place search to articles | Protomaps PMTiles + MapLibre | Phase 5 |
