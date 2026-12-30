@@ -35,7 +35,7 @@ open-webui/open-webui, ollama/ollama, ItzCrazyKns/Vane).
 | Ollama | DS9 | `OLLAMA_BASE_URL` (port 11434) | MIT | Must listen on LAN (`OLLAMA_HOST=0.0.0.0:11434`). Starter model `qwen3.5:9b` |
 | Euro-Office Document Server | With the owner's Nextcloud | `EUROOFFICE_URL`, `EUROOFFICE_JWT_SECRET` | AGPL-3.0 (ONLYOFFICE-derived) | **Upstream Euro-Office image** for now. Later, possibly a quill-office Document Server build (see below) |
 | Nextcloud | Owner's Nextcloud host | TBD (Phase 2) | AGPL-3.0 | Phase 2 document path: exports saved to a Nextcloud folder, opened in Euro-Office from there |
-| Canvas LMS | Homelab, its own deployment (host TBD) | `CANVAS_URL` (TBD) | AGPL-3.0 (Instructure) | Self-hosted, so courses work with the WAN down. Operated by the course builder, not by this stack; never added to our compose (rule 8) |
+| Canvas LMS | Homelab, its own deployment, already running (host TBD) | `CANVAS_URL` (TBD) | AGPL-3.0 (Instructure) | Self-hosted, so courses work with the WAN down. Operated by the course builder, not by this stack; never added to our compose (rule 8) |
 
 ### Office suite
 

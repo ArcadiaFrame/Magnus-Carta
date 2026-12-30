@@ -145,7 +145,8 @@ supplementary readings. Both draw on the library first and the web when online.
 - [ ] **Decide:** Course builder repo name, and where it runs (service host container, DS9, a desktop)?
 - [ ] **Decide:** Which LLM it uses here: Ollama on DS9 through its OpenAI-compatible `/v1` API, a cloud model when online, or either per job?
 - [x] Canvas: **self-hosted on the homelab**, as its own deployment (like Nextcloud), not in our compose file. Courses therefore work on the LAN with the WAN down.
-- [ ] **Decide:** Canvas's LAN URL, and whether it is already running or still to be set up (its own project either way).
+- [x] Canvas is already running on the homelab.
+- [ ] **Decide:** Canvas's LAN URL (`CANVAS_URL`), needed when the course builder is connected.
 - [ ] **Decide:** Model power for long jobs. STORM makes many LLM calls; on DS9's T1000 (4 GB VRAM) a 9B model runs partly on CPU and an article may take a long time. Options: accept slow overnight jobs, use a smaller model for drafting steps, add GPU later, or allow a cloud LLM for these jobs only, when online (opt-in).
 - [ ] **Decide:** Where topic wikis live: Markdown in Nextcloud, a wiki app, or packed into a ZIM so kiwix serves and searches them next to Wikipedia (recommended: Markdown as the source, plus a nightly ZIM).
 - [ ] **Decide:** STORM (one-shot article) only, or also Co-STORM (you steer the research live)?
