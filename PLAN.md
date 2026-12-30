@@ -2,23 +2,40 @@
 
 The forward procedure. Work top to bottom; tick boxes in the same commit as
 the work. Items marked **Decide:** are the owner's call and block the steps
-after them in that phase.
+after them in that phase. The why behind it all is in
+[docs/VISION.md](docs/VISION.md).
 
-Status: **Phase 1 in progress** — stack config, scripts and docs done and
-tested in a sandbox; waiting to run on the service host.
+Status: **Phase 1 in progress** — stack config, scripts and docs are done;
+waiting to run on the service host.
+
+## Roadmap at a glance
+
+| Phase | Module(s) | Outcome |
+|---|---|---|
+| 0 | — | Plan and docs ✅ |
+| 1 | Reference, Search, Ask | Core stack healthy on the homelab with a test ZIM |
+| 2 | Ask, Documents | Cited answers from the library first, then the web; save to Nextcloud |
+| 3 | Library | Content packs in tiers, catalog, updates, NAS mirror |
+| 4 | Learn | STORM topic wikis and courses with supplementary readings |
+| 5 | Atlas, resilience | Offline maps; works with the WAN unplugged; portable copy |
+| 6 | Desktop app | The Aero shell over everything |
+
+Every phase keeps the [principles](docs/VISION.md#principles): offline first,
+online better; core first; no BS; grounded AI; adaptive; legal and durable.
 
 ---
 
 ## Phase 0 — Plan and document
 
 - [x] CLAUDE.md, PLAN.md, README.md, .gitignore
-- [x] docs/ARCHITECTURE.md, docs/CONTENT.md, docs/OPERATIONS.md
+- [x] docs/ARCHITECTURE.md, docs/CONTENT.md, docs/OPERATIONS.md, docs/VISION.md
 - [x] Draft `stack/docker-compose.yml`, `stack/.env.example`, `stack/searxng/settings.yml`
 - [x] Check image names, ports and APIs against upstream (2026-09-29)
+- [x] Rescope around Encarta + Library of Alexandria + Project NOMAD + Learn (2026-12-30)
 
 ---
 
-## Phase 1 — Core stack running with a tiny test ZIM
+## Phase 1 — Core stack (Reference, Search, Ask) with a tiny test ZIM
 
 ### Decisions
 - [x] Hardware and hosts: service host runs kiwix/SearXNG/Vane/Open WebUI; Ollama stays on DS9 (external).
@@ -58,77 +75,123 @@ tested in a sandbox; waiting to run on the service host.
 
 ---
 
-## Phase 2 — Open WebUI tools and the research preset
+## Phase 2 — Ask: grounded answers, offline first
+
+Open WebUI answers from the library first and the web second, always with
+citations, and saves results to Nextcloud.
 
 ### Decisions
 - [x] Document path: saved files go to a **Nextcloud folder** and open in Euro-Office from Nextcloud.
-- [ ] **Decide:** How tools write into Nextcloud — WebDAV with a Nextcloud app password for a dedicated user (recommended; no shared mounts), or a folder mounted from the Nextcloud host? Which folder?
-- [ ] **Decide:** Export formats — `.md`, `.docx`, or both? A `.docx` template (styles/letterhead)?
-- [ ] **Decide:** Citation style — inline links, footnotes, or APA/MLA?
-- [ ] **Decide:** Default search scope once there are many ZIMs — all English ZIMs, per edition, or chosen per chat?
-- [ ] **Decide:** Web search default in the preset — off (offline feel) or on?
+- [ ] **Decide:** How tools write into Nextcloud: WebDAV with an app password for a dedicated user (recommended), or a mounted folder? Which folder?
+- [ ] **Decide:** Export formats: `.md`, `.docx`, or both?
+- [ ] **Decide:** Citation style: inline links, footnotes, or APA/MLA?
+- [ ] **Decide:** Keep Vane after this phase? Recommendation: drop it if Open WebUI's web search plus Phase 4's STORM cover its job (one tool per job).
 
 ### Steps
-- [ ] `tools/wiki_search.py`: kiwix `/search` (XML/RSS) → titles, snippets, URLs. Valves: `KIWIX_URL`, default ZIM names, `pageLength`.
-- [ ] `tools/wiki_article.py`: kiwix `/raw/<ZIM name>/content/<path>` → cleaned Markdown (drop navboxes/refs), token-budget truncation, source + license line.
-- [ ] `tools/web_search.py`: SearXNG JSON; or decide the built-in web search is enough.
-- [ ] `tools/save_document.py`: write chat/answer as `.md` / `.docx` with a Sources section into the Nextcloud folder; return the Nextcloud link that opens it in Euro-Office.
-- [ ] Research model preset in Open WebUI, named after `PRODUCT_NAME` (no Microsoft names): system prompt (encyclopedia tone, wiki first, web second, always cite), tools attached. Export its JSON to `presets/`.
-- [ ] Tests for each tool (pytest; kiwix against the Dev set, SearXNG and Nextcloud mocked).
+- [ ] `tools/wiki_search.py`: kiwix `/search` (XML/RSS) → titles, snippets, links. Searches the packs that are installed. Valves: `KIWIX_URL`, default ZIMs, `pageLength`.
+- [ ] `tools/wiki_article.py`: kiwix `/raw/<ZIM name>/content/<path>` → clean Markdown (no navboxes or reference lists), cut to a token budget, with source + license line.
+- [ ] `tools/web_search.py`: SearXNG JSON, used only after the library, and only when online; or rely on the built-in web search.
+- [ ] Online/offline awareness: tools detect whether the web is reachable and the answer says which sources it used.
+- [ ] `tools/save_document.py`: answer or chat → `.md`/`.docx` with a Sources section → Nextcloud folder; returns the link that opens it in Euro-Office.
+- [ ] Research preset in Open WebUI, named after `PRODUCT_NAME`: library first, web second, always cite, say "not found" instead of guessing. JSON exported to `presets/`.
+- [ ] Tests for each tool (pytest; kiwix against the Dev set; SearXNG and Nextcloud mocked).
 - [ ] Fill the Tools table in ARCHITECTURE.md.
 
-**Done when:** in the research preset, a question gets an answer citing Dev-set articles, and "save this" produces a file that opens in Euro-Office from Nextcloud.
+**Done when:** with the WAN unplugged, a question gets an answer citing library articles; with it connected, web sources are added and labelled; "save this" produces a file that opens in Euro-Office from Nextcloud.
 
 ---
 
-## Phase 3 — Content editions and download/update scripts
+## Phase 3 — Library: packs, tiers and a catalog
+
+NOMAD-style adaptivity with Library-of-Alexandria care: content comes in packs
+(topics) and tiers (depth), every item is in the catalog, and the whole thing
+can be rebuilt from the catalog alone. Pack contents and sizes: [docs/CONTENT.md](docs/CONTENT.md).
 
 ### Decisions
-- [ ] **Decide:** Languages — English only, or others?
-- [ ] **Decide:** Which edition to install first (disk is not a constraint — see docs/CONTENT.md).
-- [ ] **Decide:** Include non-commercial (NC) content (LibreTexts, Khan Academy, CK-12)? Assumed yes for home use.
-- [ ] **Decide:** OpenStax as PDFs, or converted to ZIM so it is searchable through kiwix?
-- [ ] **Decide:** Kolibri — standalone UI only, or also reachable from the AI tools / shell?
-- [ ] **Decide:** Update cadence (monthly / quarterly) and whether to keep the previous ZIM for rollback.
+- [ ] **Decide:** Which packs and tiers to install first (disk is not a constraint). Recommendation: the "Home default" profile in docs/CONTENT.md (~165 GB): Core Comprehensive, everything else Standard.
+- [ ] **Decide:** Languages: English only?
+- [ ] **Decide:** Media: include video (TED, ~6–18 GB per collection) and audiobooks, or text only for now?
+- [ ] **Decide:** Non-commercial (NC) content (LibreTexts, Khan Academy, CK-12): include for home use? Assumed yes, flagged in the catalog.
+- [ ] **Decide:** Update cadence (monthly / quarterly), and keep one previous version for rollback?
 
 ### Steps
-- [ ] `content/manifests/{dev,k12,undergrad,full}.yaml`: source, URL pattern, license, NC flag, expected size.
-- [ ] `scripts/content/fetch.py`: resolve latest dated ZIM from the Kiwix OPDS catalog, resumable download, sha256 verify, atomic swap, restart kiwix.
-- [ ] `scripts/content/estimate.py`: disk size of an edition before download.
-- [ ] `scripts/content/update.py`: find newer releases, download, swap, prune.
-- [ ] OpenStax / LibreTexts fetchers (prefer existing LibreTexts ZIMs).
-- [ ] Add Kolibri service (one commit) and `scripts/content/kolibri-import.sh`.
-- [ ] Generate `LICENSES-CONTENT.md` from manifests.
-- [ ] Update docs/CONTENT.md with real sizes.
+- [ ] `content/manifests/<pack>.yaml`: per item: ZIM/book id, tier, source URL pattern, license, NC flag, expected size. Seeded from NOMAD's curated lists (Apache-2.0, attributed).
+- [ ] `scripts/content/fetch.py`: install a pack/tier: resolve the newest release from the Kiwix catalog, show the disk estimate, resumable download, sha256 verify, atomic swap, restart kiwix. Replaces `fetch-dev-set.sh`.
+- [ ] `scripts/content/update.py`: find newer releases, download, swap, prune; runs on a schedule only when online.
+- [ ] Catalog: `content/catalog.json` generated from what is installed (source, version, checksum, license, date) plus `LICENSES-CONTENT.md`.
+- [ ] Mirror the library and catalog to Empok Nor; prove a rebuild from the catalog alone.
+- [ ] Ebooks beyond ZIMs: **Decide** later whether Calibre-Web earns a place, or Gutenberg/Wikisource ZIMs are enough (no-BS check).
+- [ ] Update docs/CONTENT.md with measured sizes.
 
-**Done when:** `fetch.py --edition k12` installs the K-12 edition unattended and the tools search it.
+**Done when:** `fetch.py --pack core --tier comprehensive` (and the others) install unattended, the Ask tools search them, the catalog matches the disk, and the NAS copy restores.
 
 ---
 
-## Phase 4 — The Aero desktop shell (Tauri)
+## Phase 4 — Learn: topic wikis and courses
+
+Turn the library into teaching. STORM writes a cited Wikipedia-style article
+on any topic; the owner's course builder turns textbooks into courses with
+supplementary readings. Both draw on the library first and the web when online.
+
+### Decisions
+- [ ] **Decide:** Course builder: repo, language, how it runs today (CLI, web app, API?) and its inputs/outputs, so it can be added as a module without rewriting it.
+- [ ] **Decide:** Model power for long jobs. STORM makes many LLM calls; on DS9's T1000 (4 GB VRAM) a 9B model runs partly on CPU and an article may take a long time. Options: accept slow overnight jobs, use a smaller model for drafting steps, add GPU later, or allow a cloud LLM for these jobs only, when online (opt-in).
+- [ ] **Decide:** Where topic wikis live: Markdown in Nextcloud, a wiki app, or packed into a ZIM so kiwix serves and searches them next to Wikipedia (recommended: Markdown as the source, plus a nightly ZIM).
+- [ ] **Decide:** STORM (one-shot article) only, or also Co-STORM (you steer the research live)?
+
+### Steps
+- [ ] `learn/kiwix_rm.py`: a STORM retriever (dspy `Retrieve`) over kiwix search + article fetch, so STORM can research offline. STORM already ships a SearXNG retriever for online use.
+- [ ] `learn/storm` service: STORM (MIT, `knowledge-storm`) with Ollama on DS9; retrievers: kiwix always, SearXNG when online. Starting point: upstream example `run_storm_wiki_ollama_with_searxng.py`.
+- [ ] Job runner: request a topic → queued job → article with citations saved as Markdown (+ the source list) to "My Wiki".
+- [ ] "My Wiki" served and searchable (per the decision above).
+- [ ] Course builder integrated as its own module (unchanged code where possible); supplementary readings searched in the library (kiwix, textbooks) first, then the web.
+- [ ] Ask can hand off: "write me a wiki page on this" / "make this a course".
+- [ ] Tests: KiwixRM against the Dev set; a short STORM run end to end with a small model.
+
+**Done when:** with the WAN unplugged, requesting a topic produces a cited article in My Wiki from library sources, and a textbook becomes a course with readings.
+
+---
+
+## Phase 5 — Atlas and resilience
+
+### Decisions
+- [ ] **Decide:** Map coverage: your region in detail, the US (~20 GB via NOMAD's regional PMTiles), or the world at low zoom?
+- [ ] **Decide:** Portable "lifeboat" copy (Core + Practical Essential + maps on a USB SSD or laptop that runs without the homelab)? Yes/no.
+- [ ] **Decide:** Kolibri (Khan Academy courses with progress tracking): add as a module, or do Learn + textbooks cover it?
+
+### Steps
+- [ ] Maps module: PMTiles served locally + MapLibre viewer; place search; geotagged articles via kiwix's geo search (`latitude`/`longitude`/`distance`).
+- [ ] WAN-unplugged test: every module's offline path works; online-only parts fail gracefully with a clear message.
+- [ ] Backups: scheduled job to Empok Nor, restore tested.
+- [ ] Lifeboat copy (if chosen): build script + a one-command start.
+
+**Done when:** the unplugged test passes end to end and a restore from Empok Nor works.
+
+---
+
+## Phase 6 — Desktop app (Tauri, Aero style)
 
 ### Decisions
 - [x] Naming: "encarta-stack" is internal only; nothing user-facing uses Microsoft names, icons, sounds or fonts. Original artwork, open fonts (e.g. Selawik, OFL).
 - [ ] **Decide:** Front-end framework for the Tauri webview (Svelte / Vue / React / plain TS).
 - [ ] **Decide:** Does the Ask sidebar talk to Open WebUI's API (keeps its tools and history) or directly to Ollama + our tool code?
-- [ ] **Decide:** Atlas scope — world at low zoom (~1 GB) or detailed regional tiles (tens of GB)? (MapLibre GL JS + Protomaps PMTiles of OpenStreetMap data.)
-- [ ] **Decide:** Timeline data — extracted from Wikidata (large one-time job) or a curated smaller set?
-- [ ] **Decide:** User profiles / parental controls tied to editions (also brings kid-safe SearXNG settings)?
-- [ ] **Decide:** Windows installer only, or also Linux/macOS builds? Code-signing?
+- [ ] **Decide:** Timeline data: from Wikidata (large one-time job) or a curated smaller set?
+- [ ] **Decide:** User profiles / parental controls (also brings kid-safe SearXNG settings)?
+- [ ] **Decide:** Windows installer only, or also Linux/macOS? Code signing?
 
 ### Steps
-- [ ] Scaffold Tauri app in `shell/`; settings screen for server URLs.
+- [ ] Scaffold Tauri app in `shell/`; settings screen for server URLs; online/offline indicator.
 - [ ] Aero theme: glass title bars, ribbon toolbar, original icons.
-- [ ] Article view (kiwix content in our chrome; TOC, related, print, attribution).
+- [ ] Article view (kiwix content in our chrome; contents, related, print, attribution).
 - [ ] Ask sidebar grounded on the open article.
-- [ ] Research Organizer: collect articles, quotes, chat snippets; export to `.docx` → Nextcloud → Euro-Office.
-- [ ] Quiz mode: questions generated from an article; local scores.
-- [ ] Atlas: offline map, place search → articles.
-- [ ] Timeline: events → articles.
-- [ ] Windows installer via Tauri bundler (MSI/NSIS); install/uninstall tested.
+- [ ] Learn: My Wiki and courses; "build a wiki page / course on this".
+- [ ] Research Organizer: collect articles, quotes, chat snippets; export `.docx` → Nextcloud → Euro-Office.
+- [ ] Quiz mode: questions from an article or course; local scores.
+- [ ] Atlas (Phase 5 maps) and Timeline.
+- [ ] Windows installer via the Tauri bundler (MSI/NSIS).
 
 ### Parking lot (not scheduled)
 - [ ] Shared Aero theme between the quill-office desktop app and the stack's shell.
 - [ ] quill-office Document Server build to replace the upstream Euro-Office image, so the Aero theme also appears in browser editing.
 
-**Done when:** a Windows PC on the LAN installs the shell and can read, ask, organize, quiz, map and browse the timeline against the homelab stack.
+**Done when:** a Windows PC on the LAN installs the app and can read, ask, learn, organize, quiz, map and browse the timeline against the homelab, online or off.

@@ -45,12 +45,27 @@ open-webui/open-webui, ollama/ollama, ItzCrazyKns/Vane).
   image, running with Nextcloud.
 - **Later (parking lot):** build a quill-office Document Server so the Aero
   theme also appears in browser editing, and share one Aero theme between the
-  quill-office desktop app and the stack's shell (PLAN.md, Phase 4).
+  quill-office desktop app and the stack's shell (PLAN.md, Phase 6).
+
+## Planned modules (not in compose yet)
+
+Added one per commit in their phase; licenses checked before adding. See
+`docs/VISION.md` for why each one is there.
+
+| Module | Phase | Candidate | License | Talks to | Notes |
+|---|---|---|---|---|---|
+| Library scripts + catalog | 3 | Our scripts (`scripts/content/`) | ours | kiwix, Kiwix OPDS catalog, Empok Nor | Packs × tiers, sha256, catalog, NAS mirror |
+| Learn: topic wikis | 4 | STORM / Co-STORM (`knowledge-storm`, Stanford OVAL) | MIT | Ollama (DS9), kiwix via our `KiwixRM`, SearXNG via STORM's `SearXNG` retriever | Upstream example: `examples/storm_examples/run_storm_wiki_ollama_with_searxng.py`. Many LLM calls per article |
+| Learn: courses | 4 | Owner's course builder (repo TBD) | owner's | kiwix, textbooks, SearXNG, Ollama | Integrated as its own module, code unchanged where possible |
+| My Wiki | 4 | Markdown source + nightly ZIM served by kiwix (proposed) | ours | kiwix, Nextcloud | Decide in Phase 4 |
+| Atlas | 5 | Protomaps PMTiles + MapLibre GL JS | BSD-3 (MapLibre), BSD (Protomaps tools); OSM data ODbL | kiwix geo search | Map coverage decided in Phase 5 |
+| Kolibri (optional) | 5 | `learningequality/kolibri` | MIT | — | Only if Learn + textbooks don't cover it |
+| Desktop app | 6 | Tauri | MIT / Apache-2.0 | everything above | Aero styling, original assets only |
 
 ## Diagram
 
 ```
-                   LAN clients / (Phase 4) Aero shell (Tauri)
+                   LAN clients / (Phase 6) Aero desktop app (Tauri)
                                    │
                         ┌──────────▼───────────┐
                         │ Nginx Proxy Manager  │  internal hostnames

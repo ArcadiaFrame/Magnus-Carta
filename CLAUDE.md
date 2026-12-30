@@ -5,18 +5,27 @@ files only as needed.
 
 ## Project summary
 **encarta-stack** is the internal codename (repo, compose project, docs) for a
-self-hosted offline encyclopedia and AI research workstation on a Docker
-homelab. The user-facing product name is **still to be chosen** (placeholder:
-`PRODUCT_NAME`) and is never "Encarta". Components:
+self-hosted reference library and AI research workstation on a Docker homelab:
+**offline first, better online**. It combines Encarta (one trustworthy,
+browsable place for general knowledge), the Library of Alexandria (a durable,
+cataloged copy of openly licensed knowledge) and Project NOMAD (adaptive
+content packs, practical knowledge, maps, works with the WAN down), plus a
+**Learn** layer: STORM topic wikis and the owner's course builder. The why is
+in `docs/VISION.md`. The user-facing product name is **still to be chosen**
+(placeholder: `PRODUCT_NAME`) and is never "Encarta".
+
+Running now (Phase 1 config):
 - **kiwix-serve** — offline Wikipedia and other ZIM files, full-text search
 - **SearXNG** — private metasearch (JSON output enabled)
-- **Vane** (formerly Perplexica) — AI search, slim image pointed at our SearXNG
+- **Vane** (formerly Perplexica) — AI web search; may be dropped after Phase 2
 - **Open WebUI** — local AI chat, with our tools
 - **Ollama** — *external*, already running on DS9; not in our compose file
 - **Euro-Office Document Server** — *external*, upstream image running with the
   owner's Nextcloud; we only connect to it. The desktop office suite is the
   owner's fork **quill-office** (`github.com/____/quill-office`), also external
-- Later: a Windows Vista / Office 2007 "Aero" desktop shell built with Tauri
+
+Planned: content packs + catalog (Phase 3), STORM + course builder (Phase 4),
+offline maps (Phase 5), Tauri "Aero" desktop app (Phase 6).
 
 ## Repo map
 ```
@@ -24,16 +33,18 @@ CLAUDE.md                 this file: rules, current state, decisions log
 PLAN.md                   phases with checkboxes and "Decide:" items
 README.md                 short overview
 docs/ARCHITECTURE.md      services, diagram, integrations, pinned versions, tools
-docs/CONTENT.md           sources, licenses, editions, disk sizes
+docs/VISION.md            the why: three ideas, principles, modules
+docs/CONTENT.md           packs × tiers, sources, licenses, disk sizes
 docs/OPERATIONS.md        add/remove/swap/update services, content, models, health, backups
 stack/docker-compose.yml  the stack
 stack/.env.example        every variable (copy to stack/.env, git-ignored)
 stack/searxng/settings.yml
 tools/                    Open WebUI tools (Phase 2)
 presets/                  Open WebUI model presets (Phase 2)
-content/manifests/        edition manifests (Phase 3)
+content/manifests/        pack manifests (Phase 3)
 scripts/                  fetch-dev-set.sh, healthcheck.sh; later content scripts
-shell/                    Tauri Aero shell (Phase 4)
+learn/                    STORM retriever + jobs, course builder glue (Phase 4)
+shell/                    Tauri Aero desktop app (Phase 6)
 stack/data/               runtime data — git-ignored
 ```
 
@@ -64,7 +75,14 @@ stack/data/               runtime data — git-ignored
    openly licensed fonts/icons.
 10. **Stop for review** at the end of each phase and whenever a "Decide:" item
    blocks progress.
-11. **Save tokens:** `grep`/`rg` for what you need instead of reading large
+11. **Openly licensed or public-domain content only.** No shadow libraries
+    (LibGen, Anna's Archive, Z-Library, Sci-Hub) or scraped copyrighted
+    material, whatever the scale ambition. Every item goes in the catalog.
+12. **No BS.** One tool per job; a new module must do something nothing in
+    the stack already does. No telemetry, no filler dashboards, no AI answer
+    without citations; "not found" beats a guess. Offline path first, online
+    as an enhancement that is labelled as such.
+13. **Save tokens:** `grep`/`rg` for what you need instead of reading large
     files or logs whole; read files in ranges; never open ZIMs or model files.
 
 ## End-of-session checklist
@@ -76,7 +94,9 @@ stack/data/               runtime data — git-ignored
 - [ ] Committed and pushed
 
 ## Current state
-*Updated 2026-09-29.*
+*Updated 2026-12-30.*
+- **Rescoped 2026-12-30:** roadmap is now Phases 0–6 (Ask → Library → Learn →
+  Atlas/resilience → desktop app); see `docs/VISION.md` and PLAN.md.
 - **Phase 1 in progress.** Owner answered the Phase 1 decisions (see log).
 - Compose file: kiwix, SearXNG, Open WebUI, Vane; Ollama external on DS9;
   ports bind to `BIND_ADDR`; health checks; tags pinned with digests.
@@ -87,7 +107,8 @@ stack/data/               runtime data — git-ignored
 - Nothing has run on the service host. Next: owner fills `stack/.env`
   (host IP, DS9 URL, secrets) and runs the remaining Phase 1 steps in PLAN.md.
 - Open placeholders: product name (`PRODUCT_NAME`), service host name/IP,
-  DS9 address, quill-office GitHub owner.
+  DS9 address, quill-office GitHub owner, course builder repo.
+- PR ArcadiaFrame/Magnus-Carta#1 (this work → `main`) is open, not merged.
 
 ## Decisions log
 | Date | Decision | Why |
@@ -108,6 +129,12 @@ stack/data/               runtime data — git-ignored
 | 2026-09-29 | **SearXNG:** safe_search 0, default engines. Kid-safe settings come later with per-user profiles | Owner's call |
 | 2026-09-29 | SearXNG listens on IPv4 (`GRANIAN_HOST=0.0.0.0`) | Image default `::` fails on hosts/networks without IPv6 (reproduced in test) |
 | 2026-09-29 | Vane pinned to the latest *tagged* release `slim-v1.12.2`, not `slim-latest` | `slim-latest` carries untagged builds |
-| 2026-09-29 | **Office suite:** desktop app uses the owner's fork **quill-office** (`github.com/____/quill-office`). Server-side Document Server uses the **upstream Euro-Office image** for now (with Nextcloud). Later we may build a quill-office Document Server so the Aero theme also appears in browser editing (Phase 4 parking lot) | Owner's call; keep server side on upstream until a themed build exists |
+| 2026-09-29 | **Office suite:** desktop app uses the owner's fork **quill-office** (`github.com/____/quill-office`). Server-side Document Server uses the **upstream Euro-Office image** for now (with Nextcloud). Later we may build a quill-office Document Server so the Aero theme also appears in browser editing (Phase 6 parking lot) | Owner's call; keep server side on upstream until a themed build exists |
 | 2026-09-29 | Health check parses the ZIM name from the catalog entry's `/content/<name>` link, not `<name>` | kiwix `/search` needs the ZIM name; catalog `<name>` is the book name |
 | 2026-09-29 | **Cloud sessions validate config only** (`docker compose config -q`, shellcheck, ruff, pytest). No sandbox container runs; real verification happens on the service host | Owner's call; the sandbox cannot pull most images or reach Kiwix/homelab hosts |
+| 2026-12-30 | **Rescope:** Encarta (experience) + Library of Alexandria (durable, cataloged collection) + Project NOMAD (offline-first, adaptive packs, practical knowledge, maps) + Learn layer. Offline first, good online features; core encyclopedic knowledge and grounded AI first; no BS | Owner's direction |
+| 2026-12-30 | **Borrow from NOMAD, don't run it.** Keep one compose file; add NOMAD-style modules ourselves; seed pack manifests from NOMAD's curated lists (Apache-2.0, credited; name/logo not used) | NOMAD's Command Center manages Docker itself via docker.sock, uses `:latest` images and duplicates Open WebUI |
+| 2026-12-30 | Content as **packs × tiers** (Essential / Standard / Comprehensive) replaces K-12/Undergraduate/Full editions | Adaptive like NOMAD; audiences map onto packs |
+| 2026-12-30 | Openly licensed / public-domain content only; no shadow libraries (rule 11) | Legal and durable library |
+| 2026-12-30 | NOMAD's YouTube prepper video collections are not in the Practical tiers (optional Media only) | Video, single-creator views, per-creator licenses |
+| 2026-12-30 | **Learn layer:** STORM / Co-STORM (Stanford OVAL, MIT) for topic wikis, with a kiwix retriever we write plus STORM's built-in SearXNG retriever, on Ollama (DS9). Owner's course builder integrated as its own module | Owner's direction; STORM ships an Ollama + SearXNG example |

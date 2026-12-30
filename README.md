@@ -2,8 +2,12 @@
 
 *Internal codename. The product name is still to be chosen.*
 
-A self-hosted offline encyclopedia and AI research workstation for a Docker
-homelab, inspired by the CD-ROM encyclopedias of the 1990s–2000s.
+A self-hosted reference library and AI research workstation for a Docker
+homelab: offline first, better online. It takes the browsable, trustworthy
+feel of a CD-ROM encyclopedia, a Library-of-Alexandria-style cataloged
+collection of openly licensed knowledge, and Project NOMAD's adaptive,
+works-with-the-internet-down design, then adds AI that cites its sources and
+builds topic wikis and courses. See [docs/VISION.md](docs/VISION.md).
 
 > **Status: Phase 1 in progress.** Stack config and scripts are ready and
 > sandbox-tested; not yet running on the homelab. See [PLAN.md](PLAN.md).
@@ -17,12 +21,16 @@ homelab, inspired by the CD-ROM encyclopedias of the 1990s–2000s.
 | 💬 | [Open WebUI](https://github.com/open-webui/open-webui) | Local AI chat with encyclopedia and web tools |
 | 🧠 | [Ollama](https://github.com/ollama/ollama) | LLM runtime — external, on a separate GPU host |
 | 📝 | Euro-Office Document Server + Nextcloud | Edit saved research (external, connected by URL) |
-| 🪟 | Aero desktop shell (Tauri) | Later: article view, Ask sidebar, Research Organizer, quizzes, atlas, timeline |
+| 📦 | Content packs + catalog | Later: Core, Learning, Practical, Technical, Books, Maps in Essential/Standard/Comprehensive tiers |
+| 🎓 | [STORM](https://github.com/stanford-oval/storm) + course builder | Later: AI-written topic wikis with citations; courses from textbooks with readings |
+| 🗺️ | Offline maps | Later: Protomaps + MapLibre |
+| 🪟 | Aero desktop app (Tauri) | Later: article view, Ask sidebar, Learn, Research Organizer, quizzes, atlas, timeline |
 
 ## Docs
+- [docs/VISION.md](docs/VISION.md) — what this is and why
 - [PLAN.md](PLAN.md) — phases, checkboxes, decisions needed
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — services, ports, diagram, integrations
-- [docs/CONTENT.md](docs/CONTENT.md) — content sources, licenses, editions, sizes
+- [docs/CONTENT.md](docs/CONTENT.md) — content packs and tiers, licenses, sizes
 - [docs/OPERATIONS.md](docs/OPERATIONS.md) — running and changing the stack
 - [CLAUDE.md](CLAUDE.md) — rules for contributors and AI sessions
 

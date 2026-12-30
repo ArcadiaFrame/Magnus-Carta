@@ -94,7 +94,7 @@ Back up `data/open-webui` before updating Open WebUI (database migrations).
 3. `docker compose restart kiwix` (it serves `*.zim` at start-up).
 4. Remove the superseded dated ZIM once the new one works.
 
-Phase 3 replaces these steps with scripts and edition manifests.
+Phase 3 replaces these steps with `scripts/content/fetch.py` and pack manifests (see docs/CONTENT.md).
 
 ## Manage Ollama models (on DS9)
 
